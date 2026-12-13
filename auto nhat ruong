@@ -1,0 +1,1892 @@
+--[[
+=====================================================================
+  PROJECT REMASTERED - AUTO NHẶT RƯƠNG + HOP SERVER (Mobile / Delta)
+=====================================================================
+  Tính năng:
+   - Fix lag = chỉ giữ màu khối của toàn bộ map, xóa hết chi tiết/hiệu ứng
+   - Bảng load Tuananh hub nâng cấp + icon + animation mượt mà
+   - Khi load xong: giọt mực rơi xuống rồi phóng to ra thành thanh menu
+   - Menu gọn nằm cố định trên cùng màn hình, không kéo, không tắt:
+       Hàng trên: 📦 Tuananh hub • auto farm chest
+       Hàng dưới: 📥 Còn lại | ✅ nhặt được | Trạng thái
+   - Tự dò rương, teleport nhanh tới rương gần nhất, lụm rương nhanh, tự noclip
+   - Tự hop server khi hết rương, nhớ server đã ghé, tự thử lại nếu lỗi
+   - Tự chọn phe Hải Tặc khi vào server (UI / Team / Remote)
+=====================================================================
+]]
+
+-- ======================= DỌN BẢN CŨ KHI CHẠY LẠI =======================
+local env = (getgenv and getgenv()) or _G
+if env.__ChestFarmStop then pcall(env.__ChestFarmStop) end
+
+-- ============================== SERVICES ===============================
+local Players = game:GetService("Players")
+local Teams = game:GetService("Teams")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local VirtualUser = game:GetService("VirtualUser")
+local GuiService = game:GetService("GuiService")
+
+if not game:IsLoaded() then game.Loaded:Wait() end
+local player = Players.LocalPlayer
+while not player do
+    task.wait(0.2)
+    player = Players.LocalPlayer
+end
+
+-- ============================== CẤU HÌNH ===============================
+local CONFIG = {
+    ---------------------------------------------------------------
+    -- NHẬN DIỆN RƯƠNG  (sửa ở đây nếu game đổi cấu trúc / tên rương)
+    ---------------------------------------------------------------
+    ChestKeywords = { "chest", "rương", "ruong", "treasure" },
+    BlacklistKeywords = { "chestplate", "chestguard", "armor", "armour", "shop", "npc", "particle", "effect" },
+    ChestFolderNames = { "Chests", "TreasureChests", "Treasures" },
+    ChestAttributes = { "Opened", "Collected", "Claimed", "Looted", "Taken", "Used" },
+    CustomFinder = nil,
+
+    ---------------------------------------------------------------
+    -- DI CHUYỂN (teleport nhanh tới rương)
+    ---------------------------------------------------------------
+    ArriveOffset = Vector3.new(0, 1.5, 0),
+    AfterTeleportDelay = 0.015,
+    UseNoclip = true,
+
+    ---------------------------------------------------------------
+    -- NHẶT RƯƠNG (lụm nhanh hơn)
+    ---------------------------------------------------------------
+    ConfirmTimeout = 0.85,
+    FireInterval = 0.04,
+    RequireInteractor = true,
+    Debug = true,
+    AfterCollectDelay = 0.01,
+    MaxFailsPerChest = 2,
+    NearCountDistance = 16,
+
+    ---------------------------------------------------------------
+    -- HOP SERVER
+    ---------------------------------------------------------------
+    JoinGrace = 1.2,
+    RescanInterval = 0.3,
+    HopEmptyScans = 1,
+    HopWhenEmptyFor = 0,
+    HopSortOrder = "Asc",
+    HopMinPlayers = 1,
+    HopFreeSlots = 2,
+    HopMaxPages = 3,
+    HopRetryDelay = 3,
+    HopRateLimitWait = 10,
+    TeleportTimeout = 18,
+    VisitedTTL = 3 * 60 * 60,
+    VisitedMax = 150,
+    ScriptURL = "",
+
+    ---------------------------------------------------------------
+    -- TỰ CHỌN HẢI TẶC
+    ---------------------------------------------------------------
+    AutoPickPirates = true,
+    PirateKeywords = { "pirate", "hải tặc", "hai tac", "cướp biển", "cuop bien" },
+    MarineKeywords = { "marine", "hải quân", "hai quan" },
+    PirateMaxTime = 25,
+    PirateNoButtonWait = 4,
+    TeamRemote = nil,
+
+    SaveFile = "ProjectRemastered_ChestFarm.json",
+}
+
+-- ============================= TIỆN ÍCH CHUNG ============================
+local function lc(s) return string.lower(tostring(s or "")) end
+
+local function lowerList(list)
+    local r = {}
+    for _, v in ipairs(list) do r[#r + 1] = lc(v) end
+    return r
+end
+
+local KW = lowerList(CONFIG.ChestKeywords)
+local BL = lowerList(CONFIG.BlacklistKeywords)
+local PIRATE_KW = lowerList(CONFIG.PirateKeywords)
+local MARINE_KW = lowerList(CONFIG.MarineKeywords)
+local FOLDERSET = {}
+for _, n in ipairs(CONFIG.ChestFolderNames) do FOLDERSET[lc(n)] = true end
+
+local function matchAny(text, list)
+    text = lc(text)
+    for _, kw in ipairs(list) do
+        if kw ~= "" and string.find(text, kw, 1, true) then return true end
+    end
+    return false
+end
+
+local function isChestName(name)
+    if FOLDERSET[lc(name)] then return false end
+    return matchAny(name, KW) and not matchAny(name, BL)
+end
+
+local function warnf(msg) warn("[ChestFarm] " .. tostring(msg)) end
+
+-- ============================ TRẠNG THÁI CHUNG ===========================
+local alive = true
+local conns = {}
+local function connect(signal, fn)
+    local c = signal:Connect(fn)
+    conns[#conns + 1] = c
+    return c
+end
+
+local state = { autoChest = true, autoHop = true }
+local stats = { remaining = 0, total = 0, server = 0 }
+local visited = {}
+local justHopped = false
+local hopping = false
+local dirty = false
+local setHold
+
+local function markDirty() dirty = true end
+
+-- ======================= FIX LAG = CHỈ GIỮ MÀU MAP ======================
+local function isProtectedObject(inst)
+    local cur = inst
+    while cur and cur ~= workspace do
+        if Players:GetPlayerFromCharacter(cur) then
+            return true
+        end
+        if isChestName(cur.Name) then
+            return true
+        end
+        cur = cur.Parent
+    end
+    return false
+end
+
+local function stripMapToColorOnly(inst)
+    if isProtectedObject(inst) then return end
+    pcall(function()
+        if inst:IsA("Decal") or inst:IsA("Texture") or inst:IsA("SurfaceAppearance")
+            or inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam")
+            or inst:IsA("Fire") or inst:IsA("Smoke") or inst:IsA("Sparkles") or inst:IsA("Explosion")
+            or inst:IsA("PointLight") or inst:IsA("SpotLight") or inst:IsA("SurfaceLight") then
+            inst:Destroy()
+        elseif inst:IsA("SpecialMesh") then
+            inst.TextureId = ""
+            inst.MeshType = Enum.MeshType.Brick
+            inst.Scale = Vector3.new(1, 1, 1)
+        elseif inst:IsA("MeshPart") then
+            inst.TextureID = ""
+            inst.Material = Enum.Material.SmoothPlastic
+            inst.CastShadow = false
+        elseif inst:IsA("BasePart") then
+            inst.Material = Enum.Material.SmoothPlastic
+            inst.CastShadow = false
+        end
+    end)
+end
+
+local function applyEnvironmentColorOnly()
+    pcall(function()
+        if settings and settings().Rendering then
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+            settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.DistanceBased
+        end
+    end)
+
+    pcall(function()
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 1e9
+        Lighting.FogStart = 1e9
+        Lighting.EnvironmentSpecularScale = 0
+        Lighting.EnvironmentDiffuseScale = 0
+        pcall(function() Lighting.Technology = Enum.Technology.Compatibility end)
+        for _, obj in ipairs(Lighting:GetChildren()) do
+            if obj:IsA("PostEffect") or obj:IsA("Atmosphere") or obj:IsA("Clouds") or obj:IsA("Sky") then
+                pcall(function() obj:Destroy() end)
+            end
+        end
+    end)
+
+    pcall(function()
+        local terrain = workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+            terrain.WaterTransparency = 1
+            terrain.Decoration = false
+        end
+    end)
+end
+
+local function applyFullMapColorOnlyChunked()
+    applyEnvironmentColorOnly()
+    task.spawn(function()
+        task.wait(0.25)
+        local list = workspace:GetDescendants()
+        for i = 1, #list do
+            if not alive then break end
+            stripMapToColorOnly(list[i])
+            if i % 450 == 0 then
+                RunService.RenderStepped:Wait()
+            end
+        end
+    end)
+end
+
+-- ========================= LƯU / ĐỌC FILE (nếu hỗ trợ) ====================
+local function pruneVisited()
+    local now = os.time()
+    local n = 0
+    for id, t in pairs(visited) do
+        if type(t) ~= "number" or now - t > CONFIG.VisitedTTL then
+            visited[id] = nil
+        else
+            n = n + 1
+        end
+    end
+    if n > CONFIG.VisitedMax then
+        local arr = {}
+        for id, t in pairs(visited) do arr[#arr + 1] = { id, t } end
+        table.sort(arr, function(a, b) return a[2] < b[2] end)
+        for i = 1, n - CONFIG.VisitedMax do visited[arr[i][1]] = nil end
+    end
+end
+
+local function saveNow(hopped)
+    dirty = false
+    if not writefile then return end
+    pcall(function()
+        pruneVisited()
+        writefile(CONFIG.SaveFile, HttpService:JSONEncode({
+            total = stats.total,
+            visited = visited,
+            autoChest = state.autoChest,
+            autoHop = state.autoHop,
+            hopped = hopped and true or false,
+        }))
+    end)
+end
+
+local function loadSave()
+    if not (isfile and readfile) then return end
+    local okf, exists = pcall(isfile, CONFIG.SaveFile)
+    if not (okf and exists) then return end
+    local ok, data = pcall(function()
+        return HttpService:JSONDecode(readfile(CONFIG.SaveFile))
+    end)
+    if ok and type(data) == "table" then
+        stats.total = tonumber(data.total) or 0
+        if type(data.visited) == "table" then visited = data.visited end
+        justHopped = data.hopped == true
+    end
+end
+
+pcall(loadSave)
+if game.JobId and game.JobId ~= "" then
+    visited[game.JobId] = os.time()
+end
+pcall(saveNow, false)
+
+-- ================================ GIAO DIỆN ==============================
+local UI = {
+    setStatus = function() end,
+    setStats = function() end,
+    setLoadStep = function() end,
+    finishLoad = function() end,
+    destroy = function() end,
+}
+
+local function buildUI()
+    local THEME = {
+        card = Color3.fromRGB(34, 40, 60),
+        text = Color3.fromRGB(242, 245, 255),
+        sub = Color3.fromRGB(154, 164, 194),
+        accent = Color3.fromRGB(92, 148, 255),
+        cyan = Color3.fromRGB(115, 228, 255),
+        green = Color3.fromRGB(80, 222, 152),
+    }
+    local STATUS_COLORS = {
+        idle = Color3.fromRGB(154, 164, 194),
+        scan = Color3.fromRGB(92, 148, 255),
+        collect = Color3.fromRGB(80, 222, 152),
+        hop = Color3.fromRGB(255, 200, 75),
+        err = Color3.fromRGB(255, 98, 98),
+    }
+
+    local function make(class, props, parent)
+        local o = Instance.new(class)
+        for k, v in pairs(props) do o[k] = v end
+        if parent then o.Parent = parent end
+        return o
+    end
+    local function corner(o, r) return make("UICorner", { CornerRadius = UDim.new(0, r) }, o) end
+    local function stroke(o, color, transp, thick)
+        return make("UIStroke", {
+            Color = color, Transparency = transp, Thickness = thick or 1,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        }, o)
+    end
+    local function playTween(obj, info, goal)
+        local tw = TweenService:Create(obj, info, goal)
+        tw:Play()
+        return tw
+    end
+
+    for _, root in ipairs({ player:FindFirstChildOfClass("PlayerGui"), game:GetService("CoreGui"), gethui and gethui() }) do
+        if root then
+            pcall(function()
+                local old = root:FindFirstChild("ChestFarmUI")
+                if old then old:Destroy() end
+            end)
+        end
+    end
+
+    local gui = make("ScreenGui", {
+        Name = "ChestFarmUI", ResetOnSpawn = false, IgnoreGuiInset = true,
+        DisplayOrder = 999999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    })
+    pcall(function() if syn and syn.protect_gui then syn.protect_gui(gui) end end)
+
+    local function tryParent(getter)
+        local ok = pcall(function() gui.Parent = getter() end)
+        return ok and gui.Parent ~= nil
+    end
+    if not (gethui and tryParent(gethui)) then
+        if not tryParent(function() return game:GetService("CoreGui") end) then
+            gui.Parent = player:WaitForChild("PlayerGui", 10)
+        end
+    end
+
+    -- ---------- GIỌT MỰC RƠI XUỐNG RỒI PHÓNG TO RA THÀNH THANH MENU ----------
+    local inkDrop = make("Frame", {
+        Name = "InkDrop",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0, -28),
+        Size = UDim2.fromOffset(10, 22),
+        BackgroundColor3 = Color3.fromRGB(16, 20, 32),
+        BackgroundTransparency = 0,
+        BorderSizePixel = 0,
+        Visible = false,
+        ZIndex = 10,
+    }, gui)
+    corner(inkDrop, 999)
+    stroke(inkDrop, Color3.fromRGB(115, 228, 255), 0.25, 1.35)
+
+    -- ---------- MENU NGẮN GỌN CỐ ĐỊNH TRÊN CÙNG MÀN HÌNH (không kéo, không tắt) ----------
+    -- Hàng trên: 📦 Tuananh hub • auto farm chest (ở giữa)
+    -- Hàng dưới: 📥 Còn lại | ✅ nhặt được | Trạng thái
+    local topBar = make("Frame", {
+        Name = "TopBar",
+        AnchorPoint = Vector2.new(0.5, 0),
+        Position = UDim2.new(0.5, 0, 0, 26),
+        Size = UDim2.new(0.58, 0, 0, 76),
+        BackgroundColor3 = Color3.fromRGB(16, 20, 32),
+        BackgroundTransparency = 0.08,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        Visible = false,
+    }, gui)
+    corner(topBar, 15)
+    make("UISizeConstraint", {
+        MinSize = Vector2.new(316, 72),
+        MaxSize = Vector2.new(530, 82),
+    }, topBar)
+    make("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 44, 68)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(18, 22, 36)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 15, 24)),
+        }),
+        Rotation = 120,
+    }, topBar)
+
+    local topStroke = stroke(topBar, Color3.new(1, 1, 1), 0.35, 1.3)
+    local topStrokeGrad = make("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(92, 175, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 235, 195)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(130, 120, 255)),
+        }),
+        Rotation = 0,
+    }, topStroke)
+
+    local topSheen = make("Frame", {
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.90,
+        BorderSizePixel = 0,
+        Position = UDim2.new(-0.35, 0, 0, 0),
+        Size = UDim2.new(0.35, 0, 1, 0),
+        ZIndex = 2,
+    }, topBar)
+    make("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0.4),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, topSheen)
+
+    local contentGroup = make("Frame", {
+        Name = "ContentGroup",
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(1, 1),
+        ZIndex = 3,
+    }, topBar)
+
+    local titleWrap = make("Frame", {
+        Name = "TitleWrap",
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 4),
+        Size = UDim2.new(1, -20, 0, 22),
+    }, contentGroup)
+
+    local titleLbl = make("TextLabel", {
+        Name = "Title",
+        Text = "📦 Tuananh hub • auto farm chest",
+        Font = Enum.Font.GothamBold,
+        TextSize = 14,
+        TextColor3 = THEME.text,
+        TextTransparency = 1,
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(1, 1),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, titleWrap)
+
+    local divider = make("Frame", {
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0.08, 0, 0, 27),
+        Size = UDim2.new(0.84, 0, 0, 1),
+    }, contentGroup)
+    make("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, divider)
+
+    local bottomRow = make("Frame", {
+        Name = "BottomRow",
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 8, 0, 30),
+        Size = UDim2.new(1, -16, 1, -36),
+    }, contentGroup)
+
+    local remChip = make("Frame", {
+        BackgroundColor3 = THEME.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 0, 0, 0),
+        Size = UDim2.new(0.25, -4, 1, 0),
+    }, bottomRow)
+    corner(remChip, 9)
+    local remChipStroke = stroke(remChip, THEME.accent, 1, 1)
+    local remTitle = make("TextLabel", {
+        Text = "📥 Còn lại",
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextColor3 = THEME.sub,
+        TextTransparency = 1,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(7, 3),
+        Size = UDim2.new(1, -12, 0, 13),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, remChip)
+    local remNum = make("TextLabel", {
+        Text = "0",
+        Font = Enum.Font.GothamBold,
+        TextSize = 15,
+        TextColor3 = THEME.accent,
+        TextTransparency = 1,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(8, 0),
+        Size = UDim2.new(1, -14, 1, -3),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Bottom,
+    }, remChip)
+
+    local colChip = make("Frame", {
+        BackgroundColor3 = THEME.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0.25, 2, 0, 0),
+        Size = UDim2.new(0.27, -4, 1, 0),
+    }, bottomRow)
+    corner(colChip, 9)
+    local colChipStroke = stroke(colChip, THEME.green, 1, 1)
+    local colTitle = make("TextLabel", {
+        Text = "✅ nhặt được",
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextColor3 = THEME.sub,
+        TextTransparency = 1,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(7, 3),
+        Size = UDim2.new(1, -12, 0, 13),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, colChip)
+    local colNum = make("TextLabel", {
+        Text = "0",
+        Font = Enum.Font.GothamBold,
+        TextSize = 15,
+        TextColor3 = THEME.green,
+        TextTransparency = 1,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(8, 0),
+        Size = UDim2.new(1, -14, 1, -3),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Bottom,
+    }, colChip)
+
+    local statusBox = make("Frame", {
+        BackgroundColor3 = THEME.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0.52, 4, 0, 0),
+        Size = UDim2.new(0.48, -4, 1, 0),
+    }, bottomRow)
+    corner(statusBox, 9)
+    local statusBoxStroke = stroke(statusBox, Color3.new(1, 1, 1), 1, 1)
+    local dot = make("Frame", {
+        Size = UDim2.fromOffset(8, 8),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 8, 0.5, 0),
+        BackgroundColor3 = STATUS_COLORS.idle,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+    }, statusBox)
+    corner(dot, 4)
+    local statusLabel = make("TextLabel", {
+        Text = "Sẵn sàng",
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
+        TextColor3 = THEME.text,
+        TextTransparency = 1,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(22, 0),
+        Size = UDim2.new(1, -26, 1, 0),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextWrapped = true,
+    }, statusBox)
+
+    -- ---------- BẢNG LOAD SCRIPT HIỆN ĐẠI + THANH TIẾN TRÌNH PHÁT SÁNG ----------
+    local loadCard = make("Frame", {
+        Name = "LoadCard",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.515),
+        Size = UDim2.fromOffset(248, 104),
+        BackgroundColor3 = Color3.fromRGB(16, 20, 32),
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+    }, gui)
+    corner(loadCard, 16)
+    make("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 40, 64)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 15, 24)),
+        }),
+        Rotation = 135,
+    }, loadCard)
+
+    local cardStroke = stroke(loadCard, Color3.new(1, 1, 1), 0.35, 1.35)
+    local cardStrokeGrad = make("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(92, 175, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 235, 195)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(92, 140, 255)),
+        }),
+        Rotation = 35,
+    }, cardStroke)
+
+    local badge = make("Frame", {
+        BackgroundColor3 = Color3.fromRGB(80, 215, 145),
+        BackgroundTransparency = 0.80,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(14, 12),
+        Size = UDim2.fromOffset(24, 24),
+    }, loadCard)
+    corner(badge, 8)
+    stroke(badge, Color3.fromRGB(110, 235, 195), 0.50, 1)
+    local badgeIcon = make("TextLabel", {
+        Text = "⚡",
+        Font = Enum.Font.GothamBold,
+        TextSize = 13,
+        TextColor3 = Color3.fromRGB(130, 245, 205),
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(1, 1),
+    }, badge)
+
+    make("TextLabel", {
+        Text = "Tuananh hub",
+        Font = Enum.Font.GothamBold,
+        TextSize = 15,
+        TextColor3 = THEME.text,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(44, 11),
+        Size = UDim2.new(0.62, -28, 0, 18),
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, loadCard)
+
+    make("TextLabel", {
+        Text = "script by tuananh",
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextColor3 = THEME.sub,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(44, 27),
+        Size = UDim2.new(0.62, -28, 0, 13),
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, loadCard)
+
+    local pctPill = make("Frame", {
+        BackgroundColor3 = Color3.fromRGB(28, 36, 56),
+        BackgroundTransparency = 0.2,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 13),
+        Size = UDim2.fromOffset(46, 22),
+    }, loadCard)
+    corner(pctPill, 11)
+    stroke(pctPill, Color3.fromRGB(115, 225, 255), 0.72, 1)
+
+    local pctLabel = make("TextLabel", {
+        Text = "0%",
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextColor3 = THEME.cyan,
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(1, 1),
+    }, pctPill)
+
+    local statusLine = make("Frame", {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(14, 52),
+        Size = UDim2.new(1, -28, 0, 18),
+    }, loadCard)
+
+    local stepIcon = make("TextLabel", {
+        Text = "🧭",
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextColor3 = THEME.cyan,
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.fromOffset(14, 18),
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, statusLine)
+
+    local loadStepLabel = make("TextLabel", {
+        Text = "Đang khởi động script",
+        Font = Enum.Font.GothamMedium,
+        TextSize = 12,
+        TextColor3 = Color3.fromRGB(220, 228, 245),
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(16, 0),
+        Size = UDim2.new(1, -16, 1, 0),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, statusLine)
+
+    local barTrack = make("Frame", {
+        BackgroundColor3 = Color3.fromRGB(22, 27, 42),
+        BackgroundTransparency = 0.05,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        Position = UDim2.fromOffset(14, 78),
+        Size = UDim2.new(1, -28, 0, 8),
+    }, loadCard)
+    corner(barTrack, 4)
+    stroke(barTrack, Color3.new(1, 1, 1), 0.88, 1)
+
+    local barFill = make("Frame", {
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        Size = UDim2.new(0, 0, 1, 0),
+    }, barTrack)
+    corner(barFill, 4)
+    local fillGrad = make("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(82, 145, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(95, 225, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(80, 230, 160)),
+        }),
+    }, barFill)
+
+    local glowTip = make("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, 0, 0.5, 0),
+        Size = UDim2.fromOffset(16, 8),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.15,
+        BorderSizePixel = 0,
+    }, barFill)
+    corner(glowTip, 4)
+    make("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(1, 0),
+        }),
+    }, glowTip)
+
+    local shimmer = make("Frame", {
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BackgroundTransparency = 0.62,
+        BorderSizePixel = 0,
+        Position = UDim2.new(-0.4, 0, 0, 0),
+        Size = UDim2.new(0.4, 0, 1, 0),
+    }, barFill)
+    make("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0.2),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, shimmer)
+
+    local dotsRow = make("Frame", {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(14, 94),
+        Size = UDim2.new(1, -28, 0, 10),
+    }, loadCard)
+    local stepPills = {}
+    for i = 1, 3 do
+        local p = make("Frame", {
+            BackgroundColor3 = Color3.fromRGB(45, 54, 78),
+            BorderSizePixel = 0,
+            Position = UDim2.new((i - 1) * 0.34, 0, 0.3, 0),
+            Size = UDim2.new(0.32, 0, 0, 3),
+        }, dotsRow)
+        corner(p, 2)
+        stepPills[i] = p
+    end
+
+    playTween(
+        loadCard,
+        TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+        { Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(268, 114), BackgroundTransparency = 0.12 }
+    )
+
+    local rotConn = RunService.RenderStepped:Connect(function(dt)
+        if not alive then return end
+        local step = (dt or 0.016) * 115
+        if loadCard.Visible then
+            cardStrokeGrad.Rotation = (cardStrokeGrad.Rotation + step) % 360
+        elseif topBar.Visible then
+            topStrokeGrad.Rotation = (topStrokeGrad.Rotation + step * 0.55) % 360
+        end
+    end)
+    conns[#conns + 1] = rotConn
+
+    task.spawn(function()
+        while alive and loadCard.Parent and loadCard.Visible do
+            shimmer.Position = UDim2.new(-0.4, 0, 0, 0)
+            local tw = playTween(
+                shimmer,
+                TweenInfo.new(0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+                { Position = UDim2.new(1.15, 0, 0, 0) }
+            )
+            tw.Completed:Wait()
+        end
+    end)
+
+    task.spawn(function()
+        while alive and topBar.Parent do
+            if topBar.Visible then
+                topSheen.Position = UDim2.new(-0.35, 0, 0, 0)
+                local tw = playTween(
+                    topSheen,
+                    TweenInfo.new(1.65, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+                    { Position = UDim2.new(1.2, 0, 0, 0) }
+                )
+                tw.Completed:Wait()
+                task.wait(2.8)
+            else
+                task.wait(0.25)
+            end
+        end
+    end)
+
+    local pctConn
+    pctConn = barFill:GetPropertyChangedSignal("Size"):Connect(function()
+        local ratio = math.clamp(barFill.Size.X.Scale, 0, 1)
+        pctLabel.Text = tostring(math.floor(ratio * 100 + 0.5)) .. "%"
+        for i = 1, 3 do
+            if ratio >= (i / 3) - 0.05 then
+                stepPills[i].BackgroundColor3 = THEME.green
+            elseif ratio >= ((i - 1) / 3) then
+                stepPills[i].BackgroundColor3 = THEME.cyan
+            end
+        end
+    end)
+    conns[#conns + 1] = pctConn
+
+    local activeBarTween = nil
+    UI.setLoadStep = function(text, targetRatio, duration, isSuccess)
+        if not alive then return end
+        pcall(function()
+            loadStepLabel.Text = tostring(text)
+            playTween(
+                loadStepLabel,
+                TweenInfo.new(0.18, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+                { TextColor3 = isSuccess and THEME.green or Color3.fromRGB(235, 242, 255) }
+            )
+            if isSuccess then
+                stepIcon.Text = "✨"
+                stepIcon.TextColor3 = THEME.green
+                pctLabel.TextColor3 = THEME.green
+                badgeIcon.Text = "✓"
+                fillGrad.Color = ColorSequence.new(Color3.fromRGB(80, 225, 155), Color3.fromRGB(135, 255, 195))
+            else
+                stepIcon.Text = "🧭"
+                stepIcon.TextColor3 = THEME.cyan
+            end
+            local clamped = math.clamp(targetRatio or 0, 0, 1)
+            if activeBarTween then activeBarTween:Cancel() end
+            if duration and duration > 0 then
+                activeBarTween = playTween(
+                    barFill,
+                    TweenInfo.new(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                    { Size = UDim2.new(clamped, 0, 1, 0) }
+                )
+            else
+                barFill.Size = UDim2.new(clamped, 0, 1, 0)
+            end
+        end)
+    end
+
+    UI.finishLoad = function()
+        if not alive then return end
+        pcall(function()
+            local fadeOut = playTween(
+                loadCard,
+                TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                { BackgroundTransparency = 1, Size = UDim2.fromOffset(236, 96), Position = UDim2.fromScale(0.5, 0.46) }
+            )
+            fadeOut.Completed:Wait()
+            loadCard.Visible = false
+
+            -- 1. Giọt mực rơi từ trên xuống với hiệu ứng gia tốc Quint.In và kéo dài giọt
+            inkDrop.AnchorPoint = Vector2.new(0.5, 0.5)
+            inkDrop.Position = UDim2.new(0.5, 0, 0, -28)
+            inkDrop.Size = UDim2.fromOffset(10, 22)
+            inkDrop.BackgroundTransparency = 0
+            inkDrop.Visible = true
+
+            local fallTw = playTween(
+                inkDrop,
+                TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                { Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(11, 26) }
+            )
+            fallTw.Completed:Wait()
+
+            -- 2. Chạm điểm rơi: dẹt nhẹ rồi nở tròn đều
+            local squashTw = playTween(
+                inkDrop,
+                TweenInfo.new(0.08, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+                { Size = UDim2.fromOffset(18, 12) }
+            )
+            squashTw.Completed:Wait()
+
+            local splashTw = playTween(
+                inkDrop,
+                TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                { Size = UDim2.fromOffset(42, 42) }
+            )
+            splashTw.Completed:Wait()
+
+            -- 3. Phóng to mượt sang thanh menu dài trên cùng
+            topBar.AnchorPoint = Vector2.new(0.5, 0)
+            topBar.Position = UDim2.new(0.5, 0, 0, 43)
+            topBar.Size = UDim2.new(0, 42, 0, 42)
+            topBar.BackgroundTransparency = 0.05
+            topBar.Visible = true
+            inkDrop.Visible = false
+
+            local expandTw = playTween(
+                topBar,
+                TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                { Position = UDim2.new(0.5, 0, 0, 26), Size = UDim2.new(0.58, 0, 0, 76), BackgroundTransparency = 0.08 }
+            )
+
+            -- 4. Hiện dần các ô và chữ bên trong thanh menu mượt mà
+            task.delay(0.08, function()
+                if not alive then return end
+                playTween(divider, TweenInfo.new(0.24, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 0.86 })
+                playTween(titleLbl, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { TextTransparency = 0 })
+
+                playTween(remChip, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 0.22 })
+                playTween(remChipStroke, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Transparency = 0.78 })
+                playTween(remTitle, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { TextTransparency = 0 })
+                playTween(remNum, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { TextTransparency = 0 })
+
+                task.wait(0.04)
+                if not alive then return end
+                playTween(colChip, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 0.22 })
+                playTween(colChipStroke, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Transparency = 0.78 })
+                playTween(colTitle, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { TextTransparency = 0 })
+                playTween(colNum, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { TextTransparency = 0 })
+
+                task.wait(0.04)
+                if not alive then return end
+                playTween(statusBox, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 0.30 })
+                playTween(statusBoxStroke, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Transparency = 0.88 })
+                playTween(dot, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 0 })
+                playTween(statusLabel, TweenInfo.new(0.26, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { TextTransparency = 0 })
+            end)
+
+            expandTw.Completed:Wait()
+        end)
+    end
+
+    local function smoothHighlight(lbl, baseColor)
+        pcall(function()
+            lbl.TextColor3 = Color3.new(1, 1, 1)
+            playTween(
+                lbl,
+                TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+                { TextColor3 = baseColor }
+            )
+        end)
+    end
+
+    local lastText, lastKind = "", ""
+    UI.setStatus = function(text, kind)
+        kind = kind or "idle"
+        if text == lastText and kind == lastKind then return end
+        lastText, lastKind = text, kind
+        statusLabel.Text = text
+        local c = STATUS_COLORS[kind] or STATUS_COLORS.idle
+        playTween(dot, TweenInfo.new(0.20, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundColor3 = c })
+        statusLabel.TextTransparency = 0.45
+        playTween(
+            statusLabel,
+            TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+            { TextTransparency = 0 }
+        )
+    end
+
+    local prevRem, prevCol = nil, nil
+    UI.setStats = function()
+        local remStr = tostring(stats.remaining)
+        local colStr = tostring(stats.server)
+        remNum.Text = remStr
+        colNum.Text = colStr
+        if prevRem ~= nil and prevRem ~= remStr then
+            smoothHighlight(remNum, THEME.accent)
+        end
+        if prevCol ~= nil and prevCol ~= colStr then
+            smoothHighlight(colNum, THEME.green)
+        end
+        prevRem, prevCol = remStr, colStr
+    end
+    UI.destroy = function() pcall(function() gui:Destroy() end) end
+
+    UI.setStats()
+end
+
+local okUI, errUI = pcall(buildUI)
+if not okUI then warnf("Không tạo được menu: " .. tostring(errUI)) end
+pcall(applyFullMapColorOnlyChunked)
+print("[ChestFarm] Script đã tải.")
+
+-- ============================ DÒ & ĐĂNG KÝ RƯƠNG =========================
+local chests = {}
+local pendingAdd = {}
+
+local function isInsideChestFolder(inst)
+    local p = inst.Parent
+    return p ~= nil and p ~= workspace
+        and (p:IsA("Folder") or p:IsA("Model"))
+        and FOLDERSET[lc(p.Name)] == true
+end
+
+local function resolveRoot(inst)
+    if inst:IsA("ProximityPrompt") then
+        local best, firstObj = nil, nil
+        local a = inst.Parent
+        while a and a ~= workspace do
+            if a:IsA("BasePart") or a:IsA("Model") then
+                firstObj = firstObj or a
+                if isInsideChestFolder(a) then return a end
+                if isChestName(a.Name) then best = a end
+            end
+            a = a.Parent
+        end
+        if best then return best end
+        local txt = tostring(inst.ObjectText) .. " " .. tostring(inst.ActionText) .. " " .. inst.Name
+        if firstObj and matchAny(txt, KW) and not matchAny(txt, BL) then return firstObj end
+        return nil
+    elseif inst:IsA("Model") or inst:IsA("BasePart") then
+        if isInsideChestFolder(inst) then return inst end
+        if isChestName(inst.Name) then
+            local a = inst.Parent
+            while a and a ~= workspace do
+                if (a:IsA("Model") or a:IsA("BasePart")) and isChestName(a.Name) then return nil end
+                a = a.Parent
+            end
+            return inst
+        end
+    end
+    return nil
+end
+
+local function rootAllowed(root)
+    if root:IsA("Model") and root:FindFirstChildOfClass("Humanoid") then return false end
+    local a = root.Parent
+    while a and a ~= workspace do
+        if a:IsA("Model") and (a:FindFirstChildOfClass("Humanoid") or Players:GetPlayerFromCharacter(a)) then
+            return false
+        end
+        a = a.Parent
+    end
+    return true
+end
+
+local function newInfo(root)
+    return {
+        root = root, prompts = {}, clicks = {}, touches = {}, parts = {},
+        refreshed = -100, wasVisible = false, fails = 0, skipUntil = 0, dead = false,
+    }
+end
+
+local function track(inst)
+    if chests[inst] then return end
+    if not (inst:IsA("BasePart") or inst:IsA("Model") or inst:IsA("ProximityPrompt")) then return end
+    local root = resolveRoot(inst)
+    if root and not chests[root] and rootAllowed(root) then
+        chests[root] = newInfo(root)
+    end
+end
+
+local function refreshInfo(info)
+    local prompts, clicks, touches, parts = {}, {}, {}, {}
+    local function scanOne(d)
+        if d:IsA("ProximityPrompt") then
+            prompts[#prompts + 1] = d
+        elseif d:IsA("ClickDetector") then
+            clicks[#clicks + 1] = d
+        elseif d:IsA("TouchTransmitter") then
+            if d.Parent and d.Parent:IsA("BasePart") then touches[#touches + 1] = d.Parent end
+        elseif d:IsA("BasePart") then
+            parts[#parts + 1] = d
+        end
+    end
+    scanOne(info.root)
+    for _, d in ipairs(info.root:GetDescendants()) do scanOne(d) end
+    info.prompts, info.clicks, info.touches, info.parts = prompts, clicks, touches, parts
+    info.refreshed = os.clock()
+end
+
+local function isActive(info)
+    local root = info.root
+    if not root or not root.Parent or not root:IsDescendantOf(workspace) then return false end
+    local noInteractor = (#info.prompts + #info.clicks + #info.touches) == 0
+    if os.clock() - info.refreshed > (noInteractor and 0.4 or 1.5) then
+        pcall(refreshInfo, info)
+        noInteractor = (#info.prompts + #info.clicks + #info.touches) == 0
+    end
+    if CONFIG.RequireInteractor and noInteractor then return false end
+
+    for _, attr in ipairs(CONFIG.ChestAttributes) do
+        if root:GetAttribute(attr) == true then return false end
+    end
+
+    if #info.prompts > 0 then
+        for _, pr in ipairs(info.prompts) do
+            if pr.Parent and pr.Enabled then return true end
+        end
+        return false
+    end
+
+    local anyVisible = false
+    for _, p in ipairs(info.parts) do
+        if p.Parent and p.Transparency < 0.95 then anyVisible = true break end
+    end
+    if anyVisible then info.wasVisible = true end
+
+    if #info.clicks > 0 or #info.touches > 0 then
+        if info.wasVisible and not anyVisible then return false end
+        return true
+    end
+    return anyVisible
+end
+
+local function chestPosition(info)
+    for _, pr in ipairs(info.prompts) do
+        if pr.Parent and pr.Enabled then
+            local p = pr.Parent
+            if p:IsA("BasePart") then return p.Position end
+            if p:IsA("Attachment") then return p.WorldPosition end
+        end
+    end
+    for _, part in ipairs(info.touches) do
+        if part.Parent then return part.Position end
+    end
+    local root = info.root
+    if root:IsA("BasePart") then return root.Position end
+    if root:IsA("Model") then
+        local ok, cf = pcall(function() return root:GetBoundingBox() end)
+        if ok and cf then return cf.Position end
+        local ok2, pv = pcall(function() return root:GetPivot().Position end)
+        if ok2 then return pv end
+    end
+    return nil
+end
+
+local function pruneRegistry()
+    for root in pairs(chests) do
+        if not root.Parent or not root:IsDescendantOf(workspace) then
+            chests[root] = nil
+        end
+    end
+end
+
+local function fullScan()
+    local list = workspace:GetDescendants()
+    for i = 1, #list do
+        track(list[i])
+        if i % 900 == 0 then RunService.RenderStepped:Wait() end
+    end
+    if CONFIG.CustomFinder then
+        local ok, found = pcall(CONFIG.CustomFinder)
+        if ok and type(found) == "table" then
+            for _, r in ipairs(found) do
+                if typeof(r) == "Instance" and not chests[r] then chests[r] = newInfo(r) end
+            end
+        end
+    end
+    pruneRegistry()
+end
+
+local function countPending()
+    local n = 0
+    for _, info in pairs(chests) do
+        if not info.dead and isActive(info) then n = n + 1 end
+    end
+    return n
+end
+
+local function pickNearest(origin)
+    local best, bestD = nil, math.huge
+    local now = os.clock()
+    local floorY = workspace.FallenPartsDestroyHeight + 10
+    for _, info in pairs(chests) do
+        if not info.dead and now >= info.skipUntil and isActive(info) then
+            local p = chestPosition(info)
+            if p then
+                if p.Y < floorY then
+                    info.dead = true
+                else
+                    local d = (p - origin).Magnitude
+                    if d < bestD then best, bestD = info, d end
+                end
+            end
+        end
+    end
+    return best
+end
+
+connect(workspace.DescendantAdded, function(inst)
+    if #pendingAdd < 20000 then pendingAdd[#pendingAdd + 1] = inst end
+    stripMapToColorOnly(inst)
+end)
+
+-- ============================ NHÂN VẬT & DI CHUYỂN =======================
+local function getChar()
+    local char = player.Character
+    if not char then return nil end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hum and hrp and hum.Health > 0 then return char, hum, hrp end
+    return nil
+end
+
+local holdActive = false
+local bodyVel = nil
+
+setHold = function(on)
+    holdActive = on
+    local _, _, hrp = getChar()
+    if on and hrp then
+        if not bodyVel or bodyVel.Parent ~= hrp then
+            if bodyVel then pcall(function() bodyVel:Destroy() end) end
+            bodyVel = Instance.new("BodyVelocity")
+            bodyVel.Name = "CF_Hold"
+            bodyVel.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+            bodyVel.Velocity = Vector3.new(0, 0, 0)
+            bodyVel.Parent = hrp
+        end
+    else
+        if bodyVel then
+            pcall(function() bodyVel:Destroy() end)
+            bodyVel = nil
+        end
+    end
+end
+
+connect(RunService.Stepped, function()
+    if holdActive and CONFIG.UseNoclip then
+        local char = player.Character
+        if char then
+            for _, p in ipairs(char:GetChildren()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end
+    end
+end)
+
+connect(player.CharacterAdded, function()
+    holdActive = false
+    bodyVel = nil
+end)
+
+connect(player.Idled, function()
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+end)
+
+local function teleportTo(target)
+    local _, _, hrp = getChar()
+    if not hrp then return false end
+    local ok = pcall(function()
+        local rot = hrp.CFrame - hrp.CFrame.Position
+        hrp.CFrame = CFrame.new(target) * rot
+        hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+    end)
+    if CONFIG.AfterTeleportDelay > 0 then
+        task.wait(CONFIG.AfterTeleportDelay)
+    end
+    return ok
+end
+
+-- ================================ NHẶT RƯƠNG =============================
+local function registerCollected()
+    stats.total = stats.total + 1
+    stats.server = stats.server + 1
+    markDirty()
+    UI.setStats()
+end
+
+local function failChest(info)
+    info.fails = info.fails + 1
+    info.skipUntil = os.clock() + 0.5 * info.fails
+    if info.fails >= CONFIG.MaxFailsPerChest then info.dead = true end
+end
+
+local function fireInteractors(info, hrp)
+    for _, pr in ipairs(info.prompts) do
+        if pr.Parent and pr.Enabled then
+            pcall(function() pr.HoldDuration = 0 end)
+            pcall(function() pr.RequiresLineOfSight = false end)
+            pcall(function() pr.MaxActivationDistance = math.max(pr.MaxActivationDistance, 30) end)
+            if fireproximityprompt then
+                pcall(fireproximityprompt, pr)
+            else
+                pcall(function()
+                    pr:InputHoldBegin()
+                    task.wait(0.01)
+                    pr:InputHoldEnd()
+                end)
+            end
+        end
+    end
+    for _, cd in ipairs(info.clicks) do
+        if cd.Parent and fireclickdetector then
+            pcall(fireclickdetector, cd, 0)
+        end
+    end
+    for _, part in ipairs(info.touches) do
+        if part.Parent and firetouchinterest then
+            pcall(function()
+                firetouchinterest(hrp, part, 0)
+                firetouchinterest(hrp, part, 1)
+            end)
+        end
+    end
+end
+
+local function collectChest(info)
+    local pos = chestPosition(info)
+    if not pos then info.dead = true return end
+
+    if CONFIG.Debug then print("[ChestFarm] Mục tiêu:", info.root:GetFullName()) end
+    UI.setStatus("Đang teleport tới rương", "collect")
+    setHold(true)
+    teleportTo(pos + CONFIG.ArriveOffset)
+
+    local _, _, hrp = getChar()
+    if not hrp then return end
+
+    if not isActive(info) then
+        if (hrp.Position - pos).Magnitude <= CONFIG.NearCountDistance then registerCollected() end
+        return
+    end
+
+    -- Bắn tương tác ngay lập tức sau khi vừa teleport tới
+    fireInteractors(info, hrp)
+    if not isActive(info) then
+        registerCollected()
+        UI.setStatus("Đã nhặt rương!", "collect")
+        return
+    end
+
+    UI.setStatus("Đang nhặt rương", "collect")
+    local confirmed = false
+    local t0 = os.clock()
+    while alive and os.clock() - t0 < CONFIG.ConfirmTimeout do
+        local _, _, h = getChar()
+        if not h then return end
+        local curPos = chestPosition(info) or pos
+        if (h.Position - (curPos + CONFIG.ArriveOffset)).Magnitude > 5 then
+            pos = curPos
+            teleportTo(pos + CONFIG.ArriveOffset)
+            local _, _, h2 = getChar()
+            if not h2 then return end
+            h = h2
+        end
+        fireInteractors(info, h)
+        if not isActive(info) then confirmed = true break end
+        task.wait(CONFIG.FireInterval)
+    end
+
+    if confirmed then
+        registerCollected()
+        UI.setStatus("Đã nhặt rương!", "collect")
+    else
+        failChest(info)
+        if CONFIG.Debug then warnf("Không nhặt được: " .. info.root:GetFullName()) end
+        UI.setStatus("Nhặt không được, bỏ qua rương này", "err")
+    end
+end
+
+-- ================================ HOP SERVER =============================
+local teleportFailed = false
+local serverPool = {}
+
+local function httpGet(url)
+    local ok, res = pcall(function() return game:HttpGet(url) end)
+    if ok and res then return res end
+    local req = request or http_request or (syn and syn.request)
+    if req then
+        local ok2, r = pcall(req, { Url = url, Method = "GET" })
+        if ok2 and r and r.Body then return r.Body end
+    end
+    return nil
+end
+
+local function fetchServers()
+    local list = {}
+    local cursor = nil
+    for _ = 1, CONFIG.HopMaxPages do
+        local url = string.format(
+            "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&excludeFullGames=true&limit=100",
+            game.PlaceId, CONFIG.HopSortOrder
+        )
+        if cursor then url = url .. "&cursor=" .. cursor end
+
+        local body = httpGet(url)
+        if not body then break end
+        local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
+        if not ok or type(data) ~= "table" then break end
+
+        if data.errors and not data.data then
+            UI.setStatus("API bị giới hạn, đang chờ...", "hop")
+            task.wait(CONFIG.HopRateLimitWait)
+            break
+        end
+
+        for _, s in ipairs(data.data or {}) do
+            if type(s) == "table" and s.id and s.id ~= game.JobId and not visited[s.id]
+                and s.playing and s.maxPlayers then
+                local free = s.maxPlayers - s.playing
+                if free >= CONFIG.HopFreeSlots and s.playing >= CONFIG.HopMinPlayers then
+                    list[#list + 1] = { id = s.id, free = free }
+                end
+            end
+        end
+        cursor = data.nextPageCursor
+        if not cursor or #list >= 30 then break end
+    end
+    table.sort(list, function(a, b) return a.free > b.free end)
+    return list
+end
+
+local function nextServer()
+    for _ = 1, 3 do
+        if #serverPool == 0 then serverPool = fetchServers() end
+        if #serverPool == 0 then return nil end
+        local idx = math.random(1, math.min(5, #serverPool))
+        local picked = table.remove(serverPool, idx)
+        if picked and not visited[picked.id] then return picked.id end
+    end
+    return nil
+end
+
+local function queueReload()
+    local q = queue_on_teleport or (syn and syn.queue_on_teleport)
+    if q and CONFIG.ScriptURL ~= "" then
+        pcall(q, string.format('loadstring(game:HttpGet("%s"))()', CONFIG.ScriptURL))
+    end
+end
+
+connect(TeleportService.TeleportInitFailed, function(_, result, msg)
+    teleportFailed = true
+    warnf("Teleport lỗi: " .. tostring(result) .. " | " .. tostring(msg))
+end)
+
+local function hopServer()
+    if hopping then return end
+    hopping = true
+    setHold(false)
+    if game.JobId and game.JobId ~= "" then
+        visited[game.JobId] = os.time()
+    end
+    saveNow(true)
+    queueReload()
+
+    local attempts = 0
+    while alive and state.autoHop do
+        attempts = attempts + 1
+        UI.setStatus("Đang tìm server khác...", "hop")
+        local id = nextServer()
+        if not id then
+            UI.setStatus("Chưa có server phù hợp, thử lại...", "hop")
+            if attempts % 3 == 0 then
+                visited = game.JobId ~= "" and { [game.JobId] = os.time() } or {}
+                serverPool = {}
+            end
+            task.wait(CONFIG.HopRetryDelay)
+        else
+            visited[id] = os.time()
+            saveNow(true)
+            teleportFailed = false
+            UI.setStatus("Đang dịch chuyển sang server mới...", "hop")
+            local ok, err = pcall(function()
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, id, player)
+            end)
+            if not ok then warnf("TeleportToPlaceInstance lỗi: " .. tostring(err)) end
+
+            local t0 = os.clock()
+            while alive and state.autoHop and not teleportFailed and os.clock() - t0 < CONFIG.TeleportTimeout do
+                task.wait(0.2)
+            end
+            if alive and state.autoHop then
+                UI.setStatus("Server đầy/lỗi, đang thử server khác...", "hop")
+                task.wait(CONFIG.HopRetryDelay)
+            end
+        end
+    end
+    hopping = false
+end
+
+-- ============================ TỰ CHỌN HẢI TẶC ============================
+local teamDone = false
+local teamStart = os.clock()
+local teamRemoteTried = false
+local lastPirateClick = 0
+local noButtonSince = nil
+local clickedOnce = false
+
+local function isPirateText(text)
+    local t = lc(text)
+    return matchAny(t, PIRATE_KW) and not matchAny(t, MARINE_KW)
+end
+
+local function isPirateTeam()
+    local team = player.Team
+    if team and isPirateText(team.Name) then
+        return true
+    end
+    local attrTeam = player:GetAttribute("Team") or player:GetAttribute("Faction")
+    if attrTeam and isPirateText(tostring(attrTeam)) then
+        return true
+    end
+    return false
+end
+
+local function isGuiActuallyVisible(obj)
+    local cur = obj
+    while cur and cur ~= game do
+        if cur:IsA("GuiObject") and not cur.Visible then
+            return false
+        end
+        if cur:IsA("ScreenGui") and not cur.Enabled then
+            return false
+        end
+        cur = cur.Parent
+    end
+    return true
+end
+
+local function collectLabelText(inst)
+    local parts = { inst.Name }
+    if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
+        parts[#parts + 1] = inst.Text
+    end
+    for _, d in ipairs(inst:GetDescendants()) do
+        parts[#parts + 1] = d.Name
+        if d:IsA("TextLabel") or d:IsA("TextButton") then
+            parts[#parts + 1] = d.Text
+        end
+    end
+    return table.concat(parts, " ")
+end
+
+local function findClickableButton(container)
+    if container:IsA("GuiButton") and container.Active and isGuiActuallyVisible(container) then
+        return container
+    end
+    local anc = container:FindFirstAncestorWhichIsA("GuiButton")
+    if anc and anc.Active and isGuiActuallyVisible(anc) then
+        return anc
+    end
+    for _, d in ipairs(container:GetDescendants()) do
+        if d:IsA("GuiButton") and d.Active and isGuiActuallyVisible(d) then
+            return d
+        end
+    end
+    return nil
+end
+
+local function triggerGuiButton(btn)
+    if getconnections then
+        for _, sig in ipairs({ btn.MouseButton1Click, btn.Activated, btn.MouseButton1Down, btn.MouseButton1Up }) do
+            pcall(function()
+                for _, conn in ipairs(getconnections(sig)) do
+                    pcall(function() conn:Fire() end)
+                end
+            end)
+        end
+    end
+    if firesignal then
+        pcall(firesignal, btn.MouseButton1Click)
+        pcall(firesignal, btn.Activated)
+    end
+    pcall(function()
+        if btn.AbsoluteSize.X > 0 and btn.AbsoluteSize.Y > 0 then
+            local center = btn.AbsolutePosition + (btn.AbsoluteSize * 0.5)
+            if VirtualUser then
+                VirtualUser:ClickButton1(Vector2.new(center.X, center.Y), workspace.CurrentCamera and workspace.CurrentCamera.CFrame)
+            end
+            local vim = game:GetService("VirtualInputManager")
+            local sg = btn:FindFirstAncestorOfClass("ScreenGui")
+            local dy = (sg and not sg.IgnoreGuiInset) and GuiService:GetGuiInset().Y or 0
+            vim:SendMouseButtonEvent(center.X, center.Y + dy, 0, true, game, 0)
+            task.wait(0.02)
+            vim:SendMouseButtonEvent(center.X, center.Y + dy, 0, false, game, 0)
+        end
+    end)
+end
+
+local function joinPiratesOnce()
+    if isPirateTeam() then
+        return true
+    end
+
+    local pg = player:FindFirstChildOfClass("PlayerGui")
+    if pg then
+        for _, obj in ipairs(pg:GetDescendants()) do
+            if isGuiActuallyVisible(obj) and (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("ImageButton") or obj:IsA("Frame")) then
+                local combined = collectLabelText(obj)
+                if isPirateText(combined) then
+                    local btn = findClickableButton(obj)
+                    if btn then
+                        clickedOnce = true
+                        if CONFIG.Debug then
+                            print("[ChestFarm] Chọn Hải Tặc qua nút:", btn:GetFullName())
+                        end
+                        triggerGuiButton(btn)
+                    end
+                end
+            end
+        end
+    end
+
+    for _, team in ipairs(Teams:GetTeams()) do
+        if isPirateText(team.Name) then
+            pcall(function()
+                player.Team = team
+            end)
+        end
+    end
+
+    for _, remote in ipairs(ReplicatedStorage:GetDescendants()) do
+        local rName = lc(remote.Name)
+        if string.find(rName, "team", 1, true)
+            or string.find(rName, "faction", 1, true)
+            or string.find(rName, "pirate", 1, true)
+        then
+            if remote:IsA("RemoteEvent") then
+                pcall(function() remote:FireServer("Pirates") end)
+                pcall(function() remote:FireServer("Pirate") end)
+                pcall(function() remote:FireServer("Hải Tặc") end)
+            elseif remote:IsA("RemoteFunction") then
+                task.spawn(function()
+                    pcall(function() remote:InvokeServer("Pirates") end)
+                    pcall(function() remote:InvokeServer("Pirate") end)
+                    pcall(function() remote:InvokeServer("Hải Tặc") end)
+                end)
+            end
+        end
+    end
+
+    return isPirateTeam()
+end
+
+local function ensurePirates()
+    if teamDone or not CONFIG.AutoPickPirates then return true, false end
+
+    if isPirateTeam() then
+        teamDone = true
+        if CONFIG.Debug then print("[ChestFarm] Đã vào phe Hải Tặc.") end
+        return true, true
+    end
+
+    if os.clock() - teamStart > CONFIG.PirateMaxTime then
+        teamDone = true
+        warnf("Hết thời gian chờ chọn Hải Tặc, tiếp tục farm.")
+        return true, true
+    end
+
+    UI.setStatus("Đang chọn Hải Tặc...", "scan")
+
+    if not teamRemoteTried then
+        teamRemoteTried = true
+        if type(CONFIG.TeamRemote) == "function" then
+            task.spawn(function()
+                pcall(CONFIG.TeamRemote)
+            end)
+        end
+    end
+
+    local hadButton = false
+    local pg = player:FindFirstChildOfClass("PlayerGui")
+    if pg then
+        for _, obj in ipairs(pg:GetDescendants()) do
+            if isGuiActuallyVisible(obj) and (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("ImageButton") or obj:IsA("Frame")) then
+                if isPirateText(collectLabelText(obj)) and findClickableButton(obj) then
+                    hadButton = true
+                    break
+                end
+            end
+        end
+    end
+
+    if hadButton then
+        noButtonSince = nil
+        if os.clock() - lastPirateClick > 0.2 then
+            lastPirateClick = os.clock()
+            if joinPiratesOnce() then
+                teamDone = true
+                return true, true
+            end
+        end
+        task.wait(0.1)
+        return false, false
+    end
+
+    if os.clock() - lastPirateClick > 0.5 then
+        lastPirateClick = os.clock()
+        if joinPiratesOnce() then
+            teamDone = true
+            return true, true
+        end
+    end
+
+    noButtonSince = noButtonSince or os.clock()
+    local waitNeeded = clickedOnce and 1.2 or CONFIG.PirateNoButtonWait
+    if os.clock() - noButtonSince >= waitNeeded and (clickedOnce or getChar()) then
+        teamDone = true
+        return true, true
+    end
+
+    task.wait(0.15)
+    return false, false
+end
+
+connect(player.CharacterAdded, function()
+    if CONFIG.AutoPickPirates and not isPirateTeam() then
+        task.wait(0.15)
+        pcall(joinPiratesOnce)
+    end
+end)
+
+-- ============================== VÒNG LẶP CHÍNH ===========================
+local joinedAt = os.clock()
+local emptySince, emptyScans, lastScan = nil, 0, 0
+local loadCompleted = false
+
+local function runLoadSequence()
+    if loadCompleted then return end
+    loadCompleted = true
+
+    -- 1. Đang khởi động script (0.4 giây)
+    local tStep1 = os.clock()
+    UI.setLoadStep("Đang khởi động script", 0.33, 0.4)
+    pcall(pruneVisited)
+    while alive and (os.clock() - tStep1) < 0.4 do
+        RunService.RenderStepped:Wait()
+    end
+
+    -- 2. Đang quét rương (0.4 giây) - quét chia từng khung hình để không đứng màn hình
+    local tStep2 = os.clock()
+    UI.setLoadStep("Đang quét rương", 0.68, 0.4)
+    local scanDone = false
+    task.spawn(function()
+        pcall(fullScan)
+        pcall(pruneRegistry)
+        stats.remaining = countPending()
+        pcall(UI.setStats)
+        scanDone = true
+    end)
+    while alive and ((os.clock() - tStep2) < 0.4 or not scanDone) do
+        RunService.RenderStepped:Wait()
+    end
+
+    -- 3. Đang khởi động server (0.5 giây)
+    local tStep3 = os.clock()
+    UI.setLoadStep("Đang khởi động server", 0.94, 0.5)
+    if CONFIG.AutoPickPirates and not isPirateTeam() then
+        pcall(joinPiratesOnce)
+    end
+    while alive and (os.clock() - tStep3) < 0.5 do
+        RunService.RenderStepped:Wait()
+    end
+
+    -- 4. Load thành công
+    UI.setLoadStep("Load thành công", 1.0, 0.12, true)
+    task.wait(0.16)
+    UI.finishLoad()
+    joinedAt = os.clock()
+end
+
+local function mainStep()
+    local teamOk, teamJust = ensurePirates()
+    if not teamOk then return end
+    if teamJust then joinedAt = os.clock() end
+
+    local _, _, hrp = getChar()
+    if not hrp then
+        setHold(false)
+        UI.setStatus("Chờ nhân vật hồi sinh...", "idle")
+        task.wait(0.5)
+        return
+    end
+
+    if os.clock() - joinedAt < CONFIG.JoinGrace then
+        UI.setStatus(justHopped and "Đã vào server mới, đang tải map..." or "Đang tải map...", "scan")
+        task.wait(0.2)
+        return
+    end
+
+    local info = pickNearest(hrp.Position)
+    if info then
+        emptySince, emptyScans = nil, 0
+        if state.autoChest then
+            collectChest(info)
+            if CONFIG.AfterCollectDelay > 0 then
+                task.wait(CONFIG.AfterCollectDelay)
+            end
+        else
+            setHold(false)
+            UI.setStatus("Auto nhặt đang tắt", "idle")
+            task.wait(0.25)
+        end
+        return
+    end
+
+    setHold(false)
+
+    if countPending() > 0 then
+        emptySince, emptyScans = nil, 0
+        UI.setStatus("Đang chờ thử lại rương...", "scan")
+        task.wait(0.2)
+        return
+    end
+
+    if not emptySince then
+        emptySince, emptyScans, lastScan = os.clock(), 0, 0
+    end
+    if os.clock() - lastScan >= CONFIG.RescanInterval then
+        UI.setStatus("Đang quét rương...", "scan")
+        fullScan()
+        lastScan = os.clock()
+        emptyScans = emptyScans + 1
+        return
+    end
+
+    if emptyScans >= CONFIG.HopEmptyScans and os.clock() - emptySince >= CONFIG.HopWhenEmptyFor then
+        if state.autoHop then
+            UI.setStatus("Hết rương - đang hop server...", "hop")
+            hopServer()
+            emptySince, emptyScans = nil, 0
+        else
+            UI.setStatus("Hết rương (Auto Hop đang tắt)", "idle")
+            task.wait(0.7)
+        end
+    else
+        UI.setStatus("Hết rương - đang kiểm tra lại...", "scan")
+        task.wait(0.15)
+    end
+end
+
+task.spawn(function()
+    pcall(runLoadSequence)
+    while alive do
+        local ok, err = pcall(mainStep)
+        if not ok then
+            warnf("Lỗi vòng lặp chính: " .. tostring(err))
+            pcall(setHold, false)
+            task.wait(0.5)
+        end
+        task.wait(0.015)
+    end
+end)
+
+task.spawn(function()
+    while alive do
+        pcall(function()
+            if #pendingAdd > 0 then
+                local batch = pendingAdd
+                pendingAdd = {}
+                for i = 1, #batch do
+                    local inst = batch[i]
+                    if inst.Parent then track(inst) end
+                    if i % 450 == 0 then RunService.RenderStepped:Wait() end
+                end
+            end
+        end)
+        task.wait(0.15)
+    end
+end)
+
+task.spawn(function()
+    while alive do
+        pcall(function()
+            pruneRegistry()
+            stats.remaining = countPending()
+            UI.setStats()
+            if dirty and not hopping then saveNow(false) end
+        end)
+        task.wait(0.7)
+    end
+end)
+
+-- ================================= DỌN DẸP ===============================
+env.__ChestFarmStop = function()
+    alive = false
+    pcall(setHold, false)
+    for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+    pcall(UI.destroy)
+end
