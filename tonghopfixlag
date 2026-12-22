@@ -1,237 +1,177 @@
--- ==========================================
--- AUTO RUN MEOLAZY FIX LAG + 2 TAB UI
--- ==========================================
-
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 
 local player = Players.LocalPlayer
-local parentGui = (pcall(function() return CoreGui:GetChildren() end) and CoreGui) or player:WaitForChild("PlayerGui")
 
-if parentGui:FindFirstChild("FixLagHub_MeoLazy_Auto") then
-	parentGui.FixLagHub_MeoLazy_Auto:Destroy()
+-- 1. Chạy thẳng script ngay lập tức
+local ok, err = pcall(function()
+	local src = game:HttpGet("https://raw.githubusercontent.com/MeoLazy/Script/refs/heads/main/FixLag.lua")
+	loadstring(src)()
+end)
+if not ok then
+	warn("[FixLag] Load loi:", err)
 end
 
-local MENU_KEY = Enum.KeyCode.RightControl
-local lastStatus = "Chưa chạy"
-
-local function runMeoLazy()
-	local ok, err = pcall(function()
-		loadstring(game:HttpGet("https://raw.githubusercontent.com/MeoLazy/Script/refs/heads/main/FixLag.lua"))()
-	end)
-	if ok then
-		lastStatus = "Đã chạy FixLag (MeoLazy)."
-	else
-		lastStatus = "Lỗi: " .. tostring(err)
-		warn(lastStatus)
+-- 2. Tìm nơi gắn GUI an toàn cho executor
+local function getGuiParent()
+	local gethui = rawget(_G, "gethui") or (typeof(gethui) == "function" and gethui)
+	if type(gethui) == "function" then
+		local r, p = pcall(gethui)
+		if r and p then return p end
 	end
+	local r, c = pcall(function() return CoreGui end)
+	if r and c then return c end
+	return player:WaitForChild("PlayerGui")
 end
 
--- Chạy luôn khi execute
-task.spawn(runMeoLazy)
+local guiParent = getGuiParent()
+if guiParent:FindFirstChild("FixLagHub_V2") then
+	guiParent.FixLagHub_V2:Destroy()
+end
 
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "FixLagHub_MeoLazy_Auto"
+ScreenGui.Name = "FixLagHub_V2"
 ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = parentGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = guiParent
 
--- Nút nổi Menu Key (Mobile + kéo thả)
-local ToggleBtn = Instance.new("TextButton")
-ToggleBtn.Size = UDim2.new(0, 48, 0, 48)
-ToggleBtn.Position = UDim2.new(0, 14, 0.5, -24)
-ToggleBtn.BackgroundColor3 = Color3.fromRGB(12, 28, 22)
-ToggleBtn.TextColor3 = Color3.fromRGB(80, 255, 165)
-ToggleBtn.Font = Enum.Font.GothamBold
-ToggleBtn.TextSize = 13
-ToggleBtn.Text = "FL"
-ToggleBtn.Active = true
-ToggleBtn.Draggable = true
-ToggleBtn.Parent = ScreenGui
-Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(1, 0)
+-- Nút Menu Key nổi (kéo thả được)
+local KeyBtn = Instance.new("TextButton")
+KeyBtn.Size = UDim2.new(0, 96, 0, 34)
+KeyBtn.Position = UDim2.new(0, 12, 0.5, -17)
+KeyBtn.BackgroundColor3 = Color3.fromRGB(16, 42, 30)
+KeyBtn.TextColor3 = Color3.fromRGB(90, 255, 170)
+KeyBtn.Font = Enum.Font.GothamBold
+KeyBtn.TextSize = 12
+KeyBtn.Text = "MENU [ON]"
+KeyBtn.Active = true
+KeyBtn.Draggable = true
+KeyBtn.Parent = ScreenGui
+Instance.new("UICorner", KeyBtn).CornerRadius = UDim.new(0, 8)
+local ks = Instance.new("UIStroke", KeyBtn)
+ks.Color = Color3.fromRGB(46, 204, 113)
+ks.Thickness = 1.4
 
-local ToggleStroke = Instance.new("UIStroke", ToggleBtn)
-ToggleStroke.Color = Color3.fromRGB(46, 204, 113)
-ToggleStroke.Thickness = 1.5
-
--- Khung chính ngang
+-- Frame chính
 local Main = Instance.new("Frame")
-Main.Size = UDim2.new(0, 440, 0, 235)
-Main.Position = UDim2.new(0.5, -220, 0.5, -117)
-Main.BackgroundColor3 = Color3.fromRGB(15, 19, 18)
+Main.Size = UDim2.new(0, 420, 0, 210)
+Main.Position = UDim2.new(0.5, -210, 0.5, -105)
+Main.BackgroundColor3 = Color3.fromRGB(16, 20, 19)
 Main.BorderSizePixel = 0
 Main.Active = true
 Main.Draggable = true
 Main.Parent = ScreenGui
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+local ms = Instance.new("UIStroke", Main)
+ms.Color = Color3.fromRGB(46, 204, 113)
+ms.Thickness = 1.2
 
-local MainStroke = Instance.new("UIStroke", Main)
-MainStroke.Color = Color3.fromRGB(46, 204, 113)
-MainStroke.Thickness = 1.2
-MainStroke.Transparency = 0.25
+-- Header
+local Header = Instance.new("TextLabel")
+Header.Size = UDim2.new(1, -16, 0, 30)
+Header.Position = UDim2.new(0, 12, 0, 4)
+Header.BackgroundTransparency = 1
+Header.Text = "FIX LAG HUB"
+Header.TextColor3 = Color3.fromRGB(230, 255, 240)
+Header.Font = Enum.Font.GothamBold
+Header.TextSize = 14
+Header.TextXAlignment = Enum.TextXAlignment.Left
+Header.Parent = Main
 
--- Topbar
-local Topbar = Instance.new("Frame")
-Topbar.Size = UDim2.new(1, 0, 0, 36)
-Topbar.BackgroundColor3 = Color3.fromRGB(20, 26, 24)
-Topbar.BorderSizePixel = 0
-Topbar.Parent = Main
-Instance.new("UICorner", Topbar).CornerRadius = UDim.new(0, 12)
+-- 2 Tab hàng ngang
+local Tab1 = Instance.new("TextButton")
+Tab1.Size = UDim2.new(0, 120, 0, 30)
+Tab1.Position = UDim2.new(0, 12, 0, 38)
+Tab1.BackgroundColor3 = Color3.fromRGB(34, 150, 92)
+Tab1.TextColor3 = Color3.new(1, 1, 1)
+Tab1.Font = Enum.Font.GothamBold
+Tab1.TextSize = 12
+Tab1.Text = "Fix Lag"
+Tab1.Parent = Main
+Instance.new("UICorner", Tab1).CornerRadius = UDim.new(0, 7)
 
-local TopFix = Instance.new("Frame")
-TopFix.Size = UDim2.new(1, 0, 0, 12)
-TopFix.Position = UDim2.new(0, 0, 1, -12)
-TopFix.BackgroundColor3 = Color3.fromRGB(20, 26, 24)
-TopFix.BorderSizePixel = 0
-TopFix.Parent = Topbar
+local Tab2 = Instance.new("TextButton")
+Tab2.Size = UDim2.new(0, 120, 0, 30)
+Tab2.Position = UDim2.new(0, 140, 0, 38)
+Tab2.BackgroundColor3 = Color3.fromRGB(30, 36, 33)
+Tab2.TextColor3 = Color3.fromRGB(185, 205, 196)
+Tab2.Font = Enum.Font.GothamBold
+Tab2.TextSize = 12
+Tab2.Text = "Thông Tin"
+Tab2.Parent = Main
+Instance.new("UICorner", Tab2).CornerRadius = UDim.new(0, 7)
 
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -60, 1, 0)
-Title.Position = UDim2.new(0, 14, 0, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "FIX LAG HUB  •  AUTO"
-Title.TextColor3 = Color3.fromRGB(230, 255, 240)
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 14
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = Topbar
+-- Nội dung Tab 1
+local Page1 = Instance.new("Frame")
+Page1.Size = UDim2.new(1, -24, 1, -84)
+Page1.Position = UDim2.new(0, 12, 0, 74)
+Page1.BackgroundColor3 = Color3.fromRGB(22, 27, 25)
+Page1.Parent = Main
+Instance.new("UICorner", Page1).CornerRadius = UDim.new(0, 8)
 
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 28, 0, 24)
-CloseBtn.Position = UDim2.new(1, -36, 0.5, -12)
-CloseBtn.BackgroundColor3 = Color3.fromRGB(32, 38, 35)
-CloseBtn.TextColor3 = Color3.fromRGB(255, 115, 115)
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.TextSize = 14
-CloseBtn.Text = "×"
-CloseBtn.Parent = Topbar
-Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+local ReRun = Instance.new("TextButton")
+ReRun.Size = UDim2.new(1, -20, 0, 38)
+ReRun.Position = UDim2.new(0, 10, 0, 12)
+ReRun.BackgroundColor3 = Color3.fromRGB(34, 150, 92)
+ReRun.TextColor3 = Color3.new(1, 1, 1)
+ReRun.Font = Enum.Font.GothamBold
+ReRun.TextSize = 13
+ReRun.Text = "Chạy lại FixLag (MeoLazy)"
+ReRun.Parent = Page1
+Instance.new("UICorner", ReRun).CornerRadius = UDim.new(0, 7)
 
--- Sidebar 2 tab bên trái
-local Sidebar = Instance.new("Frame")
-Sidebar.Size = UDim2.new(0, 122, 1, -48)
-Sidebar.Position = UDim2.new(0, 10, 0, 42)
-Sidebar.BackgroundColor3 = Color3.fromRGB(20, 25, 23)
-Sidebar.BorderSizePixel = 0
-Sidebar.Parent = Main
-Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 10)
+local Status = Instance.new("TextLabel")
+Status.Size = UDim2.new(1, -20, 0, 44)
+Status.Position = UDim2.new(0, 10, 0, 56)
+Status.BackgroundTransparency = 1
+Status.TextWrapped = true
+Status.Text = ok and "Đã chạy FixLag thành công." or ("Lỗi: " .. tostring(err))
+Status.TextColor3 = ok and Color3.fromRGB(130, 255, 175) or Color3.fromRGB(255, 120, 120)
+Status.Font = Enum.Font.GothamMedium
+Status.TextSize = 12
+Status.Parent = Page1
 
-local SideList = Instance.new("UIListLayout", Sidebar)
-SideList.Padding = UDim.new(0, 6)
-SideList.SortOrder = Enum.SortOrder.LayoutOrder
-
-local SidePad = Instance.new("UIPadding", Sidebar)
-SidePad.PaddingTop = UDim.new(0, 8)
-SidePad.PaddingLeft = UDim.new(0, 6)
-SidePad.PaddingRight = UDim.new(0, 6)
-
-local function makeTabBtn(text, order)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 36)
-	btn.BackgroundColor3 = Color3.fromRGB(28, 35, 32)
-	btn.TextColor3 = Color3.fromRGB(185, 205, 196)
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 13
-	btn.Text = text
-	btn.LayoutOrder = order
-	btn.Parent = Sidebar
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
-	return btn
-end
-
-local TabFixLag = makeTabBtn("Fix Lag", 1)
-local TabInfo = makeTabBtn("Thông Tin", 2)
-
--- Vùng nội dung bên phải
-local Content = Instance.new("Frame")
-Content.Size = UDim2.new(1, -148, 1, -48)
-Content.Position = UDim2.new(0, 138, 0, 42)
-Content.BackgroundColor3 = Color3.fromRGB(20, 25, 23)
-Content.BorderSizePixel = 0
-Content.Parent = Main
-Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 10)
-
--- Tab 1: Fix Lag
-local PageFixLag = Instance.new("Frame")
-PageFixLag.Size = UDim2.new(1, -16, 1, -16)
-PageFixLag.Position = UDim2.new(0, 8, 0, 8)
-PageFixLag.BackgroundTransparency = 1
-PageFixLag.Visible = true
-PageFixLag.Parent = Content
-
-local RunBtn = Instance.new("TextButton")
-RunBtn.Size = UDim2.new(1, 0, 0, 42)
-RunBtn.Position = UDim2.new(0, 0, 0, 10)
-RunBtn.BackgroundColor3 = Color3.fromRGB(34, 150, 92)
-RunBtn.TextColor3 = Color3.new(1, 1, 1)
-RunBtn.Font = Enum.Font.GothamBold
-RunBtn.TextSize = 13
-RunBtn.Text = "Chạy lại FixLag"
-RunBtn.Parent = PageFixLag
-Instance.new("UICorner", RunBtn).CornerRadius = UDim.new(0, 8)
-
-local StatusLbl = Instance.new("TextLabel")
-StatusLbl.Size = UDim2.new(1, 0, 0, 68)
-StatusLbl.Position = UDim2.new(0, 0, 0, 62)
-StatusLbl.BackgroundTransparency = 1
-StatusLbl.TextWrapped = true
-StatusLbl.Text = "Đang tự chạy FixLag..."
-StatusLbl.TextColor3 = Color3.fromRGB(165, 195, 178)
-StatusLbl.Font = Enum.Font.GothamMedium
-StatusLbl.TextSize = 12
-StatusLbl.Parent = PageFixLag
-
-task.delay(1, function()
-	if StatusLbl then
-		StatusLbl.Text = lastStatus
-	end
+ReRun.MouseButton1Click:Connect(function()
+	local rOk, rErr = pcall(function()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/MeoLazy/Script/refs/heads/main/FixLag.lua"))()
+	end)
+	Status.Text = rOk and "Đã chạy lại FixLag." or ("Lỗi: " .. tostring(rErr))
 end)
 
-RunBtn.MouseButton1Click:Connect(function()
-	RunBtn.Text = "Đang chạy..."
-	runMeoLazy()
-	StatusLbl.Text = lastStatus
-	RunBtn.Text = "Chạy lại FixLag"
+-- Nội dung Tab 2 (Chưa có)
+local Page2 = Instance.new("Frame")
+Page2.Size = UDim2.new(1, -24, 1, -84)
+Page2.Position = UDim2.new(0, 12, 0, 74)
+Page2.BackgroundColor3 = Color3.fromRGB(22, 27, 25)
+Page2.Visible = false
+Page2.Parent = Main
+Instance.new("UICorner", Page2).CornerRadius = UDim.new(0, 8)
+
+local InfoText = Instance.new("TextLabel")
+InfoText.Size = UDim2.new(1, -16, 1, -16)
+InfoText.Position = UDim2.new(0, 8, 0, 8)
+InfoText.BackgroundTransparency = 1
+InfoText.Text = "Chưa có thông tin."
+InfoText.TextColor3 = Color3.fromRGB(155, 170, 162)
+InfoText.Font = Enum.Font.GothamMedium
+InfoText.TextSize = 13
+InfoText.Parent = Page2
+
+Tab1.MouseButton1Click:Connect(function()
+	Page1.Visible = true
+	Page2.Visible = false
+	Tab1.BackgroundColor3 = Color3.fromRGB(34, 150, 92)
+	Tab2.BackgroundColor3 = Color3.fromRGB(30, 36, 33)
 end)
 
--- Tab 2: Thông Tin (chưa có)
-local PageInfo = Instance.new("Frame")
-PageInfo.Size = UDim2.new(1, -16, 1, -16)
-PageInfo.Position = UDim2.new(0, 8, 0, 8)
-PageInfo.BackgroundTransparency = 1
-PageInfo.Visible = false
-PageInfo.Parent = Content
+Tab2.MouseButton1Click:Connect(function()
+	Page1.Visible = false
+	Page2.Visible = true
+	Tab2.BackgroundColor3 = Color3.fromRGB(34, 150, 92)
+	Tab1.BackgroundColor3 = Color3.fromRGB(30, 36, 33)
+end)
 
-local InfoLbl = Instance.new("TextLabel")
-InfoLbl.Size = UDim2.new(1, 0, 1, 0)
-InfoLbl.BackgroundTransparency = 1
-InfoLbl.Text = "Chưa có thông tin."
-InfoLbl.TextColor3 = Color3.fromRGB(145, 160, 152)
-InfoLbl.Font = Enum.Font.GothamMedium
-InfoLbl.TextSize = 13
-InfoLbl.Parent = PageInfo
-
-local function setTab(isFixLag)
-	PageFixLag.Visible = isFixLag
-	PageInfo.Visible = not isFixLag
-	TabFixLag.BackgroundColor3 = isFixLag and Color3.fromRGB(34, 150, 92) or Color3.fromRGB(28, 35, 32)
-	TabFixLag.TextColor3 = isFixLag and Color3.new(1, 1, 1) or Color3.fromRGB(185, 205, 196)
-	TabInfo.BackgroundColor3 = (not isFixLag) and Color3.fromRGB(34, 150, 92) or Color3.fromRGB(28, 35, 32)
-	TabInfo.TextColor3 = (not isFixLag) and Color3.new(1, 1, 1) or Color3.fromRGB(185, 205, 196)
-end
-
-TabFixLag.MouseButton1Click:Connect(function() setTab(true) end)
-TabInfo.MouseButton1Click:Connect(function() setTab(false) end)
-
-local function toggleMenu()
+KeyBtn.MouseButton1Click:Connect(function()
 	Main.Visible = not Main.Visible
-end
-
-ToggleBtn.MouseButton1Click:Connect(toggleMenu)
-CloseBtn.MouseButton1Click:Connect(function() Main.Visible = false end)
-
-UserInputService.InputBegan:Connect(function(input, gp)
-	if not gp and input.KeyCode == MENU_KEY then
-		toggleMenu()
-	end
+	KeyBtn.Text = Main.Visible and "MENU [ON]" or "MENU [OFF]"
 end)
