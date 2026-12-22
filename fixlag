@@ -1,0 +1,484 @@
+--// Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Stats = game:GetService("Stats")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Xóa bản cũ nếu chạy lại
+if playerGui:FindFirstChild("DynamicIslandFixLag") then
+    playerGui.DynamicIslandFixLag:Destroy()
+end
+
+--// Config Màu sắc (Liquid Glass + Emerald/Neon)
+local THEME = {
+    GlassBg = Color3.fromRGB(16, 22, 20),
+    GlassStroke = Color3.fromRGB(16, 185, 129),
+    Accent = Color3.fromRGB(52, 211, 153),
+    AccentSoft = Color3.fromRGB(6, 78, 59),
+    TextMain = Color3.fromRGB(240, 253, 244),
+    TextSub = Color3.fromRGB(167, 243, 208),
+    ButtonBg = Color3.fromRGB(24, 34, 30),
+    ButtonActive = Color3.fromRGB(16, 185, 129),
+}
+
+--// Helper Animation
+local function tween(obj, time, props, style, dir)
+    local info = TweenInfo.new(
+        time or 0.35,
+        style or Enum.EasingStyle.Quint,
+        dir or Enum.EasingDirection.Out
+    )
+    local t = TweenService:Create(obj, info, props)
+    t:Play()
+    return t
+end
+
+--// Logic Fix Lag 5 Cấp Độ
+local currentLagLevel = 0
+
+local function clearEffects(obj)
+    if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+        obj.Enabled = false
+    elseif obj:IsA("Explosion") then
+        obj.BlastPressure = 1
+        obj.BlastRadius = 1
+        obj.Visible = false
+    elseif obj:IsA("Decal") or obj:IsA("Texture") then
+        obj.Transparency = 1
+    end
+end
+
+local function applyFixLag(level)
+    currentLagLevel = level
+
+    -- Cấp độ 1: Giảm đồ họa cơ bản
+    if level >= 1 then
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 9e9
+        for _, v in ipairs(Lighting:GetChildren()) do
+            if v:IsA("PostEffect") or v:IsA("BloomEffect") or v:IsA("BlurEffect") or v:IsA("SunRaysEffect") or v:IsA("DepthOfFieldEffect") then
+                v.Enabled = false
+            end
+        end
+        local terrain = Workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+            terrain.WaterTransparency = 0
+        end
+    end
+
+    -- Cấp độ 2: Giảm đồ họa + Xóa hiệu ứng trang trí / decal
+    if level >= 2 then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                obj.Enabled = false
+            elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                obj.Transparency = 1
+            end
+        end
+    end
+
+    -- Cấp độ 3: Xóa item thừa, tắt bóng, giảm vật liệu
+    if level >= 3 then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            clearEffects(obj)
+            if obj:IsA("BasePart") then
+                obj.CastShadow = false
+                obj.Material = Enum.Material.SmoothPlastic
+            elseif obj:IsA("MeshPart") then
+                obj.TextureID = ""
+                obj.CastShadow = false
+                obj.Material = Enum.Material.SmoothPlastic
+            end
+        end
+        -- Giảm tải phụ kiện nhân vật (Accessory) nếu quá nhiều
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr.Character then
+                for _, item in ipairs(plr.Character:GetDescendants()) do
+                    if item:IsA("ParticleEmitter") or item:IsA("Trail") then
+                        item.Enabled = false
+                    end
+                end
+            end
+        end
+    end
+
+    -- Cấp độ 4: Siêu tối ưu (Ẩn trang trí map không cần thiết, ép SmoothPlastic toàn bộ + giảm ánh sáng)
+    if level >= 4 then
+        Lighting.Brightness = 1
+        Lighting.EnvironmentDiffuseScale = 0
+        Lighting.EnvironmentSpecularScale = 0
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("SpecialMesh") then
+                obj.TextureId = ""
+            elseif obj:IsA("SurfaceAppearance") or obj:IsA("ShirtGraphic") then
+                obj:Destroy()
+            elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+                obj.Enabled = false
+            elseif obj:IsA("BasePart") then
+                obj.Reflectance = 0
+                obj.Material = Enum.Material.Plastic
+            end
+        end
+    end
+
+    -- Cấp độ 5: Không còn màu gì nữa (Monochrome / Xám trắng tối giản tuyệt đối)
+    if level >= 5 then
+        local cc = Lighting:FindFirstChild("NoColorEffect") or Instance.new("ColorCorrectionEffect")
+        cc.Name = "NoColorEffect"
+        cc.Saturation = -1 -- Hút sạch màu về đen trắng
+        cc.Contrast = 0.05
+        cc.Brightness = 0.05
+        cc.Enabled = true
+        cc.Parent = Lighting
+
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") then
+                obj.Color = Color3.fromRGB(165, 165, 165)
+                obj.Material = Enum.Material.SmoothPlastic
+                obj.Reflectance = 0
+                obj.CastShadow = false
+            elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                obj.Transparency = 1
+            end
+        end
+    end
+end
+
+--// Tạo ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DynamicIslandFixLag"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+--// Dynamic Island (Trạng thái thu gọn & phóng to)
+local COLLAPSED_SIZE = UDim2.new(0, 175, 0, 36)
+local EXPANDED_SIZE = UDim2.new(0, 340, 0, 275)
+
+local island = Instance.new("Frame")
+island.Name = "Island"
+island.AnchorPoint = Vector2.new(0.5, 0)
+island.Position = UDim2.new(0.5, 0, 0, 10)
+island.Size = COLLAPSED_SIZE
+island.BackgroundColor3 = THEME.GlassBg
+island.BackgroundTransparency = 0.18
+island.ClipsDescendants = true
+island.Parent = screenGui
+
+local islandCorner = Instance.new("UICorner")
+islandCorner.CornerRadius = UDim.new(0, 20)
+islandCorner.Parent = island
+
+local islandStroke = Instance.new("UIStroke")
+islandStroke.Color = THEME.GlassStroke
+islandStroke.Thickness = 1.5
+islandStroke.Transparency = 0.35
+islandStroke.Parent = island
+
+-- Gradient tạo hiệu ứng Liquid Glass phản sáng
+local glassGrad = Instance.new("UIGradient")
+glassGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 75, 65)),
+    ColorSequenceKeypoint.new(0.45, Color3.fromRGB(16, 24, 21)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 15, 13))
+})
+glassGrad.Rotation = 135
+glassGrad.Parent = island
+
+--// Thanh Header trên cùng (Luôn hiện FPS & Ping, bấm để mở/đóng)
+local headerBtn = Instance.new("TextButton")
+headerBtn.Name = "HeaderButton"
+headerBtn.Size = UDim2.new(1, 0, 0, 36)
+headerBtn.BackgroundTransparency = 1
+headerBtn.Text = ""
+headerBtn.AutoButtonColor = false
+headerBtn.Parent = island
+
+local statusDot = Instance.new("Frame")
+statusDot.AnchorPoint = Vector2.new(0, 0.5)
+statusDot.Position = UDim2.new(0, 12, 0.5, 0)
+statusDot.Size = UDim2.new(0, 8, 0, 8)
+statusDot.BackgroundColor3 = THEME.Accent
+statusDot.BorderSizePixel = 0
+statusDot.Parent = headerBtn
+
+local dotCorner = Instance.new("UICorner")
+dotCorner.CornerRadius = UDim.new(1, 0)
+dotCorner.Parent = statusDot
+
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Size = UDim2.new(0, 68, 1, 0)
+fpsLabel.Position = UDim2.new(0, 26, 0, 0)
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.TextSize = 12
+fpsLabel.TextColor3 = THEME.TextMain
+fpsLabel.TextXAlignment = Enum.TextXAlignment.Left
+fpsLabel.Text = "FPS: 60"
+fpsLabel.Parent = headerBtn
+
+local pingLabel = Instance.new("TextLabel")
+pingLabel.Size = UDim2.new(0, 72, 1, 0)
+pingLabel.Position = UDim2.new(1, -82, 0, 0)
+pingLabel.BackgroundTransparency = 1
+pingLabel.Font = Enum.Font.GothamBold
+pingLabel.TextSize = 12
+pingLabel.TextColor3 = THEME.TextSub
+pingLabel.TextXAlignment = Enum.TextXAlignment.Right
+pingLabel.Text = "Ping: --"
+pingLabel.Parent = headerBtn
+
+--// Khu vực nội dung khi mở rộng
+local contentFrame = Instance.new("Frame")
+contentFrame.Name = "Content"
+contentFrame.Size = UDim2.new(1, -20, 1, -48)
+contentFrame.Position = UDim2.new(0, 10, 0, 42)
+contentFrame.BackgroundTransparency = 1
+contentFrame.Visible = false
+contentFrame.Parent = island
+
+--// Thanh Tab Ngang
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, 0, 0, 32)
+tabBar.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+tabBar.BackgroundTransparency = 0.65
+tabBar.Parent = contentFrame
+
+local tabBarCorner = Instance.new("UICorner")
+tabBarCorner.CornerRadius = UDim.new(0, 10)
+tabBarCorner.Parent = tabBar
+
+local tabIndicator = Instance.new("Frame")
+tabIndicator.Size = UDim2.new(0.5, -4, 1, -4)
+tabIndicator.Position = UDim2.new(0, 2, 0, 2)
+tabIndicator.BackgroundColor3 = THEME.AccentSoft
+tabIndicator.BackgroundTransparency = 0.15
+tabIndicator.Parent = tabBar
+
+local indCorner = Instance.new("UICorner")
+indCorner.CornerRadius = UDim.new(0, 8)
+indCorner.Parent = tabIndicator
+
+local tab1Btn = Instance.new("TextButton")
+tab1Btn.Size = UDim2.new(0.5, 0, 1, 0)
+tab1Btn.Position = UDim2.new(0, 0, 0, 0)
+tab1Btn.BackgroundTransparency = 1
+tab1Btn.Font = Enum.Font.GothamBold
+tab1Btn.TextSize = 12
+tab1Btn.TextColor3 = THEME.TextMain
+tab1Btn.Text = "⚡ Fix Lag"
+tab1Btn.Parent = tabBar
+
+local tab2Btn = Instance.new("TextButton")
+tab2Btn.Size = UDim2.new(0.5, 0, 1, 0)
+tab2Btn.Position = UDim2.new(0.5, 0, 0, 0)
+tab2Btn.BackgroundTransparency = 1
+tab2Btn.Font = Enum.Font.GothamBold
+tab2Btn.TextSize = 12
+tab2Btn.TextColor3 = Color3.fromRGB(160, 175, 168)
+tab2Btn.Text = "ℹ️ Thông tin"
+tab2Btn.Parent = tabBar
+
+--// Pages Container
+local pages = Instance.new("Frame")
+pages.Size = UDim2.new(1, 0, 1, -40)
+pages.Position = UDim2.new(0, 0, 0, 40)
+pages.BackgroundTransparency = 1
+pages.Parent = contentFrame
+
+--// Page 1: Fix Lag (5 cấp độ)
+local fixLagPage = Instance.new("ScrollingFrame")
+fixLagPage.Size = UDim2.new(1, 0, 1, 0)
+fixLagPage.BackgroundTransparency = 1
+fixLagPage.ScrollBarThickness = 3
+fixLagPage.ScrollBarImageColor3 = THEME.Accent
+fixLagPage.CanvasSize = UDim2.new(0, 0, 0, 215)
+fixLagPage.BorderSizePixel = 0
+fixLagPage.Parent = pages
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 6)
+listLayout.Parent = fixLagPage
+
+local levelsInfo = {
+    {lvl = 1, title = "Cấp độ 1 • Giảm đồ họa", desc = "Tắt bóng, mờ, hiệu ứng hậu kỳ"},
+    {lvl = 2, title = "Cấp độ 2 • + Xóa hiệu ứng", desc = "Giảm đồ họa + xóa hạt/decal"},
+    {lvl = 3, title = "Cấp độ 3 • + Xóa item & lag", desc = "Tắt texture, ép SmoothPlastic"},
+    {lvl = 4, title = "Cấp độ 4 • Siêu tối ưu", desc = "Xóa đèn, tối giản toàn bộ map"},
+    {lvl = 5, title = "Cấp độ 5 • Xóa sạch màu", desc = "Đen trắng hoàn toàn, max FPS"},
+}
+
+local levelButtons = {}
+
+for _, info in ipairs(levelsInfo) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -6, 0, 36)
+    btn.BackgroundColor3 = THEME.ButtonBg
+    btn.BackgroundTransparency = 0.25
+    btn.AutoButtonColor = false
+    btn.Text = ""
+    btn.Parent = fixLagPage
+
+    local bCorner = Instance.new("UICorner")
+    bCorner.CornerRadius = UDim.new(0, 10)
+    bCorner.Parent = btn
+
+    local bStroke = Instance.new("UIStroke")
+    bStroke.Color = Color3.fromRGB(55, 85, 75)
+    bStroke.Thickness = 1
+    bStroke.Transparency = 0.5
+    bStroke.Parent = btn
+
+    local tLbl = Instance.new("TextLabel")
+    tLbl.Size = UDim2.new(1, -16, 0, 16)
+    tLbl.Position = UDim2.new(0, 10, 0, 4)
+    tLbl.BackgroundTransparency = 1
+    tLbl.Font = Enum.Font.GothamBold
+    tLbl.TextSize = 11
+    tLbl.TextColor3 = THEME.TextMain
+    tLbl.TextXAlignment = Enum.TextXAlignment.Left
+    tLbl.Text = info.title
+    tLbl.Parent = btn
+
+    local dLbl = Instance.new("TextLabel")
+    dLbl.Size = UDim2.new(1, -16, 0, 13)
+    dLbl.Position = UDim2.new(0, 10, 0, 20)
+    dLbl.BackgroundTransparency = 1
+    dLbl.Font = Enum.Font.Gotham
+    dLbl.TextSize = 10
+    dLbl.TextColor3 = THEME.TextSub
+    dLbl.TextXAlignment = Enum.TextXAlignment.Left
+    dLbl.Text = info.desc
+    dLbl.Parent = btn
+
+    btn.MouseButton1Click:Connect(function()
+        -- Hiệu ứng nhấn nhún
+        tween(btn, 0.1, {Size = UDim2.new(1, -12, 0, 34)})
+        task.wait(0.08)
+        tween(btn, 0.2, {Size = UDim2.new(1, -6, 0, 36)})
+
+        applyFixLag(info.lvl)
+
+        -- Highlight nút đang chọn
+        for lvl, data in pairs(levelButtons) do
+            if lvl == info.lvl then
+                tween(data.btn, 0.25, {BackgroundColor3 = THEME.ButtonActive, BackgroundTransparency = 0.15})
+                tween(data.stroke, 0.25, {Color = THEME.TextMain, Transparency = 0.2})
+            else
+                tween(data.btn, 0.25, {BackgroundColor3 = THEME.ButtonBg, BackgroundTransparency = 0.25})
+                tween(data.stroke, 0.25, {Color = Color3.fromRGB(55, 85, 75), Transparency = 0.5})
+            end
+        end
+    end)
+
+    levelButtons[info.lvl] = {btn = btn, stroke = bStroke}
+end
+
+--// Page 2: Thông tin / Trạng thái
+local infoPage = Instance.new("Frame")
+infoPage.Size = UDim2.new(1, 0, 1, 0)
+infoPage.BackgroundTransparency = 1
+infoPage.Visible = false
+infoPage.Parent = pages
+
+local infoCard = Instance.new("Frame")
+infoCard.Size = UDim2.new(1, 0, 0, 110)
+infoCard.BackgroundColor3 = THEME.ButtonBg
+infoCard.BackgroundTransparency = 0.3
+infoCard.Parent = infoPage
+
+local icCorner = Instance.new("UICorner")
+icCorner.CornerRadius = UDim.new(0, 12)
+icCorner.Parent = infoCard
+
+local infoText = Instance.new("TextLabel")
+infoText.Size = UDim2.new(1, -20, 1, -20)
+infoText.Position = UDim2.new(0, 10, 0, 10)
+infoText.BackgroundTransparency = 1
+infoText.Font = Enum.Font.Gotham
+infoText.TextSize = 12
+infoText.TextColor3 = THEME.TextMain
+infoText.TextWrapped = true
+infoText.TextXAlignment = Enum.TextXAlignment.Left
+infoText.TextYAlignment = Enum.TextYAlignment.Top
+infoText.Text = "Dynamic Island Liquid Glass\n• Bấm thanh trên để thu gọn / mở rộng.\n• Cấp 1-5 tăng dần mức tối ưu.\n• Cấp 5 tắt sạch màu để đạt FPS cao nhất."
+infoText.Parent = infoCard
+
+--// Chuyển Tab Ngang có Animation
+local function switchTab(index)
+    if index == 1 then
+        tween(tabIndicator, 0.3, {Position = UDim2.new(0, 2, 0, 2)}, Enum.EasingStyle.Quint)
+        tab1Btn.TextColor3 = THEME.TextMain
+        tab2Btn.TextColor3 = Color3.fromRGB(160, 175, 168)
+        fixLagPage.Visible = true
+        infoPage.Visible = false
+    else
+        tween(tabIndicator, 0.3, {Position = UDim2.new(0.5, 2, 0, 2)}, Enum.EasingStyle.Quint)
+        tab1Btn.TextColor3 = Color3.fromRGB(160, 175, 168)
+        tab2Btn.TextColor3 = THEME.TextMain
+        fixLagPage.Visible = false
+        infoPage.Visible = true
+    end
+end
+
+tab1Btn.MouseButton1Click:Connect(function() switchTab(1) end)
+tab2Btn.MouseButton1Click:Connect(function() switchTab(2) end)
+
+--// Đóng/Mở Dynamic Island với Spring Animation
+local isExpanded = false
+headerBtn.MouseButton1Click:Connect(function()
+    isExpanded = not isExpanded
+    if isExpanded then
+        tween(island, 0.45, {Size = EXPANDED_SIZE, BackgroundTransparency = 0.12}, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        tween(islandCorner, 0.4, {CornerRadius = UDim.new(0, 22)})
+        task.delay(0.12, function()
+            if isExpanded then
+                contentFrame.Visible = true
+            end
+        end)
+    else
+        contentFrame.Visible = false
+        tween(island, 0.35, {Size = COLLAPSED_SIZE, BackgroundTransparency = 0.18}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+        tween(islandCorner, 0.35, {CornerRadius = UDim.new(0, 20)})
+    end
+end)
+
+--// Cập nhật FPS & Ping theo thời gian thực
+local frames = 0
+local lastTime = tick()
+
+RunService.RenderStepped:Connect(function()
+    frames += 1
+    local now = tick()
+    if now - lastTime >= 0.5 then
+        local fps = math.floor(frames / (now - lastTime) + 0.5)
+        frames = 0
+        lastTime = now
+        fpsLabel.Text = "FPS: " .. fps
+
+        local ping = 0
+        pcall(function()
+            ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+        end)
+        pingLabel.Text = "Ping: " .. ping .. "ms"
+
+        -- Đổi màu chấm trạng thái theo FPS
+        if fps >= 45 then
+            statusDot.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+        elseif fps >= 25 then
+            statusDot.BackgroundColor3 = Color3.fromRGB(251, 191, 36)
+        else
+            statusDot.BackgroundColor3 = Color3.fromRGB(248, 113, 113)
+        end
+    end
+end)
