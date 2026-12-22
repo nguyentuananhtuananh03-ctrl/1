@@ -1,0 +1,205 @@
+-- ==========================================
+-- TỔNG HỢP SCRIPT FIX LAG (2 TAB)
+-- Tab 1: Fix Lag | Tab 2: Thông Tin (Chưa có)
+-- ==========================================
+
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local parentGui = (pcall(function() return CoreGui:GetChildren() end) and CoreGui) or player:WaitForChild("PlayerGui")
+
+-- Xóa GUI cũ nếu chạy lại
+if parentGui:FindFirstChild("FixLagHub_2Tab") then
+	parentGui.FixLagHub_2Tab:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FixLagHub_2Tab"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = parentGui
+
+-- Nút bật/tắt menu
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0, 110, 0, 34)
+ToggleBtn.Position = UDim2.new(0, 14, 0, 120)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(16, 40, 28)
+ToggleBtn.TextColor3 = Color3.fromRGB(120, 255, 170)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 13
+ToggleBtn.Text = "FIX LAG UI"
+ToggleBtn.Active = true
+ToggleBtn.Draggable = true
+ToggleBtn.Parent = ScreenGui
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 8)
+
+-- Frame chính
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 340, 0, 230)
+Main.Position = UDim2.new(0.5, -170, 0.5, -115)
+Main.BackgroundColor3 = Color3.fromRGB(18, 22, 20)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.Parent = ScreenGui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
+
+local Stroke = Instance.new("UIStroke", Main)
+Stroke.Color = Color3.fromRGB(46, 204, 113)
+Stroke.Thickness = 1.2
+
+-- Header
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -16, 0, 32)
+Title.Position = UDim2.new(0, 10, 0, 4)
+Title.BackgroundTransparency = 1
+Title.Text = "TỔNG HỢP FIX LAG"
+Title.TextColor3 = Color3.fromRGB(235, 255, 242)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 15
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Main
+
+-- Thanh Tab
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(1, -20, 0, 32)
+TabBar.Position = UDim2.new(0, 10, 0, 40)
+TabBar.BackgroundTransparency = 1
+TabBar.Parent = Main
+
+local TabFixLag = Instance.new("TextButton")
+TabFixLag.Size = UDim2.new(0.5, -4, 1, 0)
+TabFixLag.Position = UDim2.new(0, 0, 0, 0)
+TabFixLag.BackgroundColor3 = Color3.fromRGB(34, 139, 87)
+TabFixLag.TextColor3 = Color3.new(1, 1, 1)
+TabFixLag.Font = Enum.Font.GothamBold
+TabFixLag.TextSize = 13
+TabFixLag.Text = "Fix Lag"
+TabFixLag.Parent = TabBar
+Instance.new("UICorner", TabFixLag).CornerRadius = UDim.new(0, 8)
+
+local TabInfo = Instance.new("TextButton")
+TabInfo.Size = UDim2.new(0.5, -4, 1, 0)
+TabInfo.Position = UDim2.new(0.5, 4, 0, 0)
+TabInfo.BackgroundColor3 = Color3.fromRGB(32, 38, 35)
+TabInfo.TextColor3 = Color3.fromRGB(190, 205, 198)
+TabInfo.Font = Enum.Font.GothamBold
+TabInfo.TextSize = 13
+TabInfo.Text = "Thông Tin"
+TabInfo.Parent = TabBar
+Instance.new("UICorner", TabInfo).CornerRadius = UDim.new(0, 8)
+
+-- Nội dung Tab 1: Fix Lag
+local PageFixLag = Instance.new("ScrollingFrame")
+PageFixLag.Size = UDim2.new(1, -20, 1, -86)
+PageFixLag.Position = UDim2.new(0, 10, 0, 78)
+PageFixLag.BackgroundTransparency = 1
+PageFixLag.ScrollBarThickness = 4
+PageFixLag.CanvasSize = UDim2.new(0, 0, 0, 240)
+PageFixLag.Visible = true
+PageFixLag.Parent = Main
+
+local Layout = Instance.new("UIListLayout", PageFixLag)
+Layout.Padding = UDim.new(0, 8)
+
+local function addBtn(text, callback)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -6, 0, 36)
+	b.BackgroundColor3 = Color3.fromRGB(28, 35, 31)
+	b.TextColor3 = Color3.fromRGB(220, 255, 232)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 13
+	b.Text = text
+	b.Parent = PageFixLag
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+	b.MouseButton1Click:Connect(function()
+		pcall(callback)
+		b.Text = text .. "  [OK]"
+		task.delay(1.2, function()
+			if b then b.Text = text end
+		end)
+	end)
+end
+
+-- Hàm dọn dẹp / giảm lag
+local function applyFixLag(heavy)
+	pcall(function()
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+	end)
+	Lighting.GlobalShadows = false
+	Lighting.FogEnd = 9e9
+	Lighting.Brightness = 1
+	for _, v in ipairs(Lighting:GetChildren()) do
+		if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky") then
+			if heavy then v:Destroy() end
+		end
+	end
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") then
+			obj.Enabled = false
+		elseif obj:IsA("Decal") or obj:IsA("Texture") then
+			if heavy then obj:Destroy() else obj.Transparency = 1 end
+		elseif heavy and (obj:IsA("BasePart") or obj:IsA("MeshPart")) then
+			obj.Material = Enum.Material.SmoothPlastic
+			obj.Reflectance = 0
+		end
+	end
+end
+
+addBtn("Fix Lag Nhẹ (Giữ Texture)", function()
+	applyFixLag(false)
+end)
+
+addBtn("Fix Lag Mạnh (SmoothPlastic + Xóa VFX)", function()
+	applyFixLag(true)
+end)
+
+addBtn("Chạy Script Fix Lag Ngoài (Điền Link)", function()
+	-- Thay link script fix lag của mày vào đây nếu cần:
+	-- loadstring(game:HttpGet("LINK_CUA_MAY"))()
+end)
+
+-- Nội dung Tab 2: Thông Tin (Chưa có)
+local PageInfo = Instance.new("Frame")
+PageInfo.Size = UDim2.new(1, -20, 1, -86)
+PageInfo.Position = UDim2.new(0, 10, 0, 78)
+PageInfo.BackgroundColor3 = Color3.fromRGB(24, 29, 27)
+PageInfo.Visible = false
+PageInfo.Parent = Main
+Instance.new("UICorner", PageInfo).CornerRadius = UDim.new(0, 8)
+
+local InfoLabel = Instance.new("TextLabel")
+InfoLabel.Size = UDim2.new(1, -16, 1, -16)
+InfoLabel.Position = UDim2.new(0, 8, 0, 8)
+InfoLabel.BackgroundTransparency = 1
+InfoLabel.Text = "Chưa có thông tin."
+InfoLabel.TextColor3 = Color3.fromRGB(150, 165, 158)
+InfoLabel.Font = Enum.Font.GothamMedium
+InfoLabel.TextSize = 14
+InfoLabel.Parent = PageInfo
+
+-- Đổi tab
+TabFixLag.MouseButton1Click:Connect(function()
+	PageFixLag.Visible = true
+	PageInfo.Visible = false
+	TabFixLag.BackgroundColor3 = Color3.fromRGB(34, 139, 87)
+	TabFixLag.TextColor3 = Color3.new(1, 1, 1)
+	TabInfo.BackgroundColor3 = Color3.fromRGB(32, 38, 35)
+	TabInfo.TextColor3 = Color3.fromRGB(190, 205, 198)
+end)
+
+TabInfo.MouseButton1Click:Connect(function()
+	PageFixLag.Visible = false
+	PageInfo.Visible = true
+	TabInfo.BackgroundColor3 = Color3.fromRGB(34, 139, 87)
+	TabInfo.TextColor3 = Color3.new(1, 1, 1)
+	TabFixLag.BackgroundColor3 = Color3.fromRGB(32, 38, 35)
+	TabFixLag.TextColor3 = Color3.fromRGB(190, 205, 198)
+end)
+
+-- Bật/tắt UI
+ToggleBtn.MouseButton1Click:Connect(function()
+	Main.Visible = not Main.Visible
+end)
