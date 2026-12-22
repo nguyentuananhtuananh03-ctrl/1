@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local Stats = game:GetService("Stats")
 local Workspace = game:GetService("Workspace")
@@ -11,89 +12,111 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 local CORRECT_KEY = "tuananh"
 
--- Xóa bản cũ nếu chạy lại
-for _, name in ipairs({"LiquidKeyGui", "LiquidDynamicIsland", "LiquidGlassMenu"}) do
+for _, name in ipairs({"TurboKeyGui", "TurboDynamicIsland", "TurboGlassMenu"}) do
 	if playerGui:FindFirstChild(name) then
 		playerGui[name]:Destroy()
 	end
 end
 
---// Palette Liquid Glass
-local PALETTE = {
-	GlassDark = Color3.fromRGB(14, 24, 21),
-	GlassLight = Color3.fromRGB(58, 105, 88),
-	Accent = Color3.fromRGB(52, 211, 153),
-	AccentDeep = Color3.fromRGB(6, 95, 70),
-	Text = Color3.fromRGB(240, 253, 244),
-	SubText = Color3.fromRGB(167, 243, 208),
-	Danger = Color3.fromRGB(248, 113, 113),
+--// Palette kính mờ kiểu Turbo Lite
+local C = {
+	Bg = Color3.fromRGB(28, 30, 32),
+	Card = Color3.fromRGB(40, 43, 46),
+	CardHover = Color3.fromRGB(52, 56, 60),
+	Stroke = Color3.fromRGB(90, 96, 102),
+	Text = Color3.fromRGB(242, 245, 247),
+	Sub = Color3.fromRGB(165, 172, 178),
+	Accent = Color3.fromRGB(56, 189, 248),
+	Ok = Color3.fromRGB(52, 211, 153),
+	Warn = Color3.fromRGB(251, 191, 36),
+	Bad = Color3.fromRGB(248, 113, 113),
 }
 
 local function tw(obj, t, props, style, dir)
-	local info = TweenInfo.new(t or 0.3, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out)
-	local anim = TweenService:Create(obj, info, props)
+	local anim = TweenService:Create(
+		obj,
+		TweenInfo.new(t or 0.25, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out),
+		props
+	)
 	anim:Play()
 	return anim
 end
 
-local function applyLiquidGlass(frame, radius, strokeAlpha)
+local function styleGlass(frame, radius, alpha)
+	frame.BackgroundColor3 = C.Bg
+	frame.BackgroundTransparency = alpha or 0.28
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius or 18)
+	corner.CornerRadius = UDim.new(0, radius or 14)
 	corner.Parent = frame
 
 	local grad = Instance.new("UIGradient")
-	grad.Rotation = 130
+	grad.Rotation = 145
 	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0.0, PALETTE.GlassLight),
-		ColorSequenceKeypoint.new(0.45, PALETTE.GlassDark),
-		ColorSequenceKeypoint.new(1.0, Color3.fromRGB(8, 14, 12)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(75, 80, 86)),
+		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(34, 37, 40)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 20, 22)),
 	})
 	grad.Parent = frame
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(180, 255, 225)
-	stroke.Thickness = 1.2
-	stroke.Transparency = strokeAlpha or 0.55
+	stroke.Color = C.Stroke
+	stroke.Thickness = 1
+	stroke.Transparency = 0.55
 	stroke.Parent = frame
 end
 
---// Forward declarations
-local islandProgressBg, islandProgressFill, islandStatusText
-local openMainMenu
+local function makeDraggable(dragHandle, targetFrame)
+	local dragging = false
+	local dragStart, startPos
 
---// Logic Fix Lag 5 Cấp Độ + Tiến trình trên Dynamic Island
-local isApplying = false
-local savedColors = {}
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = targetFrame.Position
+		end
+	end)
 
-local function setIslandProgress(visible, labelText, ratio)
-	if not islandProgressBg then return end
-	islandProgressBg.Visible = visible
-	islandStatusText.Visible = visible
-	if labelText then
-		islandStatusText.Text = labelText
-	end
-	if ratio then
-		tw(islandProgressFill, 0.2, {Size = UDim2.new(math.clamp(ratio, 0, 1), 0, 1, 0)})
-	end
+	UserInputService.InputChanged:Connect(function(input)
+		if not dragging then return end
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			local delta = input.Position - dragStart
+			targetFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
 end
+
+--// Shared refs
+local setIslandProgressUI
+local openTurboMenu
+local savedColors = {}
+local isApplying = false
 
 local function runFixLagLevel(level, onDone)
 	if isApplying then return end
 	isApplying = true
 
 	task.spawn(function()
-		setIslandProgress(true, "Cấp " .. level .. " • Đang xử lý...", 0.08)
-		task.wait(0.12)
+		setIslandProgressUI("Cấp " .. level .. " • Đang khởi tạo...", 0.1)
+		task.wait(0.1)
 
-		-- Cấp 1: Giảm đồ họa
 		if level >= 1 then
 			pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
 			Lighting.GlobalShadows = false
 			Lighting.FogEnd = 9e9
 			for _, v in ipairs(Lighting:GetChildren()) do
-				if v:IsA("PostEffect") then
-					v.Enabled = false
-				end
+				if v:IsA("PostEffect") then v.Enabled = false end
 			end
 			local terrain = Workspace:FindFirstChildOfClass("Terrain")
 			if terrain then
@@ -101,30 +124,24 @@ local function runFixLagLevel(level, onDone)
 				terrain.WaterWaveSpeed = 0
 				terrain.WaterReflectance = 0
 			end
-			setIslandProgress(true, "Cấp " .. level .. " • Giảm đồ họa", 0.25)
-			task.wait(0.12)
+			setIslandProgressUI("Cấp " .. level .. " • Giảm đồ họa", 0.28)
+			task.wait(0.1)
 		end
 
-		-- Cấp 2: Giảm đồ họa + Xóa hiệu ứng/decal
 		if level >= 2 then
-			local desc = Workspace:GetDescendants()
-			for i = 1, #desc do
-				local obj = desc[i]
+			for _, obj in ipairs(Workspace:GetDescendants()) do
 				if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
 					obj.Enabled = false
 				elseif obj:IsA("Decal") or obj:IsA("Texture") then
 					obj.Transparency = 1
 				end
 			end
-			setIslandProgress(true, "Cấp " .. level .. " • Xóa hiệu ứng", 0.48)
-			task.wait(0.12)
+			setIslandProgressUI("Cấp " .. level .. " • Xóa đồ & hiệu ứng", 0.52)
+			task.wait(0.1)
 		end
 
-		-- Cấp 3: Xóa item thừa + giảm vật liệu
 		if level >= 3 then
-			local desc = Workspace:GetDescendants()
-			for i = 1, #desc do
-				local obj = desc[i]
+			for _, obj in ipairs(Workspace:GetDescendants()) do
 				if obj:IsA("BasePart") then
 					obj.CastShadow = false
 					obj.Material = Enum.Material.SmoothPlastic
@@ -133,65 +150,58 @@ local function runFixLagLevel(level, onDone)
 					obj.CastShadow = false
 				end
 			end
-			setIslandProgress(true, "Cấp " .. level .. " • Tối ưu item", 0.72)
-			task.wait(0.12)
+			setIslandProgressUI("Cấp " .. level .. " • Xóa item & giảm lag", 0.74)
+			task.wait(0.1)
 		end
 
-		-- Cấp 4: Siêu tối ưu (dọn đèn + bề mặt)
 		if level >= 4 then
 			Lighting.Brightness = 1
 			Lighting.EnvironmentDiffuseScale = 0
 			Lighting.EnvironmentSpecularScale = 0
-			local desc = Workspace:GetDescendants()
-			for i = 1, #desc do
-				local obj = desc[i]
+			for _, obj in ipairs(Workspace:GetDescendants()) do
 				if obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
 					obj.Enabled = false
 				elseif obj:IsA("SurfaceAppearance") then
 					obj:Destroy()
 				end
 			end
-			setIslandProgress(true, "Cấp " .. level .. " • Dọn ánh sáng", 0.88)
-			task.wait(0.12)
+			setIslandProgressUI("Cấp " .. level .. " • Tối ưu sâu", 0.88)
+			task.wait(0.1)
 		end
 
-		-- Cấp 5: Không còn màu gì nữa (xám trắng hoàn toàn)
 		if level >= 5 then
-			local cc = Lighting:FindFirstChild("LiquidMono") or Instance.new("ColorCorrectionEffect")
-			cc.Name = "LiquidMono"
+			local cc = Lighting:FindFirstChild("TurboNoColor") or Instance.new("ColorCorrectionEffect")
+			cc.Name = "TurboNoColor"
 			cc.Saturation = -1
-			cc.Contrast = 0.08
+			cc.Contrast = 0.05
 			cc.Enabled = true
 			cc.Parent = Lighting
 
-			local desc = Workspace:GetDescendants()
-			for i = 1, #desc do
-				local obj = desc[i]
+			for _, obj in ipairs(Workspace:GetDescendants()) do
 				if obj:IsA("BasePart") then
 					if savedColors[obj] == nil then
 						savedColors[obj] = obj.Color
 					end
-					obj.Color = Color3.fromRGB(175, 175, 175)
+					obj.Color = Color3.fromRGB(165, 165, 165)
 					obj.Material = Enum.Material.SmoothPlastic
 				end
 			end
-			setIslandProgress(true, "Cấp 5 • Đã tắt màu", 1.0)
-			task.wait(0.25)
+			setIslandProgressUI("Cấp 5 • Đã xóa sạch màu", 1)
 		else
-			local cc = Lighting:FindFirstChild("LiquidMono")
+			local cc = Lighting:FindFirstChild("TurboNoColor")
 			if cc then cc.Enabled = false end
-			setIslandProgress(true, "Cấp " .. level .. " • Xong!", 1.0)
-			task.wait(0.25)
+			setIslandProgressUI("Cấp " .. level .. " • Hoàn tất", 1)
 		end
 
-		setIslandProgress(false, "", 0)
+		task.wait(0.35)
+		setIslandProgressUI(nil, 0)
 		isApplying = false
 		if onDone then onDone() end
 	end)
 end
 
 local function resetColors()
-	local cc = Lighting:FindFirstChild("LiquidMono")
+	local cc = Lighting:FindFirstChild("TurboNoColor")
 	if cc then cc:Destroy() end
 	for obj, col in pairs(savedColors) do
 		if obj and obj.Parent and obj:IsA("BasePart") then
@@ -199,16 +209,16 @@ local function resetColors()
 		end
 	end
 	table.clear(savedColors)
-	setIslandProgress(true, "Đã khôi phục màu", 1)
-	task.delay(0.8, function()
-		if not isApplying then setIslandProgress(false, "", 0) end
+	setIslandProgressUI("Đã khôi phục màu", 1)
+	task.delay(0.7, function()
+		if not isApplying then setIslandProgressUI(nil, 0) end
 	end)
 end
 
---// 1. DYNAMIC ISLAND (Tách riêng ở trên đầu)
+--// 1. DYNAMIC ISLAND (Chỉ hiện tiến trình khi bật lên / đang chạy)
 local function createDynamicIsland()
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "LiquidDynamicIsland"
+	gui.Name = "TurboDynamicIsland"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.Parent = playerGui
@@ -216,337 +226,405 @@ local function createDynamicIsland()
 	local island = Instance.new("Frame")
 	island.AnchorPoint = Vector2.new(0.5, 0)
 	island.Position = UDim2.new(0.5, 0, 0, 10)
-	island.Size = UDim2.new(0, 210, 0, 38)
-	island.BackgroundColor3 = PALETTE.GlassDark
-	island.BackgroundTransparency = 0.22
+	island.Size = UDim2.new(0, 210, 0, 36)
+	island.ClipsDescendants = true
 	island.Parent = gui
-	applyLiquidGlass(island, 19, 0.45)
+	styleGlass(island, 18, 0.22)
+
+	local topBtn = Instance.new("TextButton")
+	topBtn.Size = UDim2.new(1, 0, 0, 36)
+	topBtn.BackgroundTransparency = 1
+	topBtn.Text = ""
+	topBtn.AutoButtonColor = false
+	topBtn.Parent = island
+	makeDraggable(topBtn, island)
 
 	local dot = Instance.new("Frame")
 	dot.AnchorPoint = Vector2.new(0, 0.5)
 	dot.Position = UDim2.new(0, 12, 0.5, 0)
 	dot.Size = UDim2.new(0, 8, 0, 8)
-	dot.BackgroundColor3 = PALETTE.Accent
+	dot.BackgroundColor3 = C.Ok
 	dot.BorderSizePixel = 0
-	dot.Parent = island
+	dot.Parent = topBtn
 	Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
 	local fpsLbl = Instance.new("TextLabel")
-	fpsLbl.Position = UDim2.new(0, 26, 0, 2)
-	fpsLbl.Size = UDim2.new(0, 75, 0, 18)
+	fpsLbl.Position = UDim2.new(0, 26, 0, 0)
+	fpsLbl.Size = UDim2.new(0, 80, 1, 0)
 	fpsLbl.BackgroundTransparency = 1
 	fpsLbl.Font = Enum.Font.GothamBold
 	fpsLbl.TextSize = 11
-	fpsLbl.TextColor3 = PALETTE.Text
+	fpsLbl.TextColor3 = C.Text
 	fpsLbl.TextXAlignment = Enum.TextXAlignment.Left
-	fpsLbl.Text = "FPS: --"
-	fpsLbl.Parent = island
+	fpsLbl.Text = "⚡ FPS: --"
+	fpsLbl.Parent = topBtn
 
 	local pingLbl = Instance.new("TextLabel")
-	pingLbl.Position = UDim2.new(1, -88, 0, 2)
-	pingLbl.Size = UDim2.new(0, 76, 0, 18)
+	pingLbl.Position = UDim2.new(1, -94, 0, 0)
+	pingLbl.Size = UDim2.new(0, 82, 1, 0)
 	pingLbl.BackgroundTransparency = 1
 	pingLbl.Font = Enum.Font.GothamBold
 	pingLbl.TextSize = 11
-	pingLbl.TextColor3 = PALETTE.SubText
+	pingLbl.TextColor3 = C.Sub
 	pingLbl.TextXAlignment = Enum.TextXAlignment.Right
-	pingLbl.Text = "Ping: --"
-	pingLbl.Parent = island
+	pingLbl.Text = "📶 --ms"
+	pingLbl.Parent = topBtn
 
-	islandStatusText = Instance.new("TextLabel")
-	islandStatusText.Position = UDim2.new(0, 12, 0, 19)
-	islandStatusText.Size = UDim2.new(1, -24, 0, 12)
-	islandStatusText.BackgroundTransparency = 1
-	islandStatusText.Font = Enum.Font.Gotham
-	islandStatusText.TextSize = 9
-	islandStatusText.TextColor3 = PALETTE.Accent
-	islandStatusText.TextXAlignment = Enum.TextXAlignment.Left
-	islandStatusText.Visible = false
-	islandStatusText.Parent = island
+	local drawer = Instance.new("Frame")
+	drawer.Position = UDim2.new(0, 12, 0, 40)
+	drawer.Size = UDim2.new(1, -24, 0, 28)
+	drawer.BackgroundTransparency = 1
+	drawer.Visible = false
+	drawer.Parent = island
 
-	islandProgressBg = Instance.new("Frame")
-	islandProgressBg.Position = UDim2.new(0, 12, 1, -7)
-	islandProgressBg.Size = UDim2.new(1, -24, 0, 4)
-	islandProgressBg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	islandProgressBg.BackgroundTransparency = 0.5
-	islandProgressBg.BorderSizePixel = 0
-	islandProgressBg.Visible = false
-	islandProgressBg.Parent = island
-	Instance.new("UICorner", islandProgressBg).CornerRadius = UDim.new(1, 0)
+	local statusLbl = Instance.new("TextLabel")
+	statusLbl.Size = UDim2.new(1, 0, 0, 14)
+	statusLbl.BackgroundTransparency = 1
+	statusLbl.Font = Enum.Font.Gotham
+	statusLbl.TextSize = 10
+	statusLbl.TextColor3 = C.Accent
+	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	statusLbl.Text = "Chờ bật Fix Lag..."
+	statusLbl.Parent = drawer
 
-	islandProgressFill = Instance.new("Frame")
-	islandProgressFill.Size = UDim2.new(0, 0, 1, 0)
-	islandProgressFill.BackgroundColor3 = PALETTE.Accent
-	islandProgressFill.BorderSizePixel = 0
-	islandProgressFill.Parent = islandProgressBg
-	Instance.new("UICorner", islandProgressFill).CornerRadius = UDim.new(1, 0)
+	local barBg = Instance.new("Frame")
+	barBg.Position = UDim2.new(0, 0, 0, 18)
+	barBg.Size = UDim2.new(1, 0, 0, 6)
+	barBg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	barBg.BackgroundTransparency = 0.55
+	barBg.BorderSizePixel = 0
+	barBg.Parent = drawer
+	Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
 
-	-- Khi có tiến trình thì Island tự phình nhẹ xuống để chứa thanh tiến trình
-	task.spawn(function()
-		local lastVis = false
-		while gui.Parent do
-			local vis = islandProgressBg.Visible
-			if vis ~= lastVis then
-				lastVis = vis
-				tw(island, 0.25, {
-					Size = vis and UDim2.new(0, 240, 0, 52) or UDim2.new(0, 210, 0, 38)
-				}, Enum.EasingStyle.Back)
-			end
-			task.wait(0.08)
+	local barFill = Instance.new("Frame")
+	barFill.Size = UDim2.new(0, 0, 1, 0)
+	barFill.BackgroundColor3 = C.Accent
+	barFill.BorderSizePixel = 0
+	barFill.Parent = barBg
+	Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
+
+	local drawerOpen = false
+	local hasActiveProgress = false
+
+	local function refreshIsland()
+		local show = drawerOpen or hasActiveProgress
+		drawer.Visible = show
+		tw(island, 0.28, {
+			Size = show and UDim2.new(0, 250, 0, 76) or UDim2.new(0, 210, 0, 36)
+		}, Enum.EasingStyle.Back)
+	end
+
+	setIslandProgressUI = function(text, ratio)
+		if text then
+			hasActiveProgress = true
+			statusLbl.Text = text
+			tw(barFill, 0.2, {Size = UDim2.new(math.clamp(ratio or 0, 0, 1), 0, 1, 0)})
+		else
+			hasActiveProgress = false
+			tw(barFill, 0.2, {Size = UDim2.new(0, 0, 1, 0)})
 		end
+		refreshIsland()
+	end
+
+	topBtn.MouseButton1Click:Connect(function()
+		drawerOpen = not drawerOpen
+		refreshIsland()
 	end)
 
-	local frames, last = 0, tick()
-	RunService.RenderStepped:Connect(function()
-		frames += 1
-		local now = tick()
-		if now - last >= 0.5 then
-			local fps = math.floor(frames / (now - last) + 0.5)
-			frames, last = 0, now
-			fpsLbl.Text = "FPS: " .. fps
+	-- Đo FPS chuẩn theo thời gian thực (delta time)
+	local acc, count = 0, 0
+	RunService.RenderStepped:Connect(function(dt)
+		acc += dt
+		count += 1
+		if acc >= 0.5 then
+			local fps = math.floor((count / acc) + 0.5)
+			acc, count = 0, 0
+			fpsLbl.Text = "⚡ FPS: " .. fps
 
 			local ping = 0
 			pcall(function()
 				ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
 			end)
-			pingLbl.Text = "Ping: " .. ping .. "ms"
-			dot.BackgroundColor3 = fps >= 45 and PALETTE.Accent or (fps >= 25 and Color3.fromRGB(251,191,36) or PALETTE.Danger)
+			pingLbl.Text = "📶 " .. ping .. "ms"
+			dot.BackgroundColor3 = fps >= 55 and C.Ok or (fps >= 35 and C.Warn or C.Bad)
 		end
 	end)
 end
 
---// 2. MENU LIQUID GLASS (Tách riêng, tab ngang, có animation vào/ra)
-openMainMenu = function()
+--// 2. MENU KIỂU TURBO LITE (Kéo được, tab ngang/dọc, có icon, nút — □ ×)
+openTurboMenu = function()
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "LiquidGlassMenu"
+	gui.Name = "TurboGlassMenu"
 	gui.ResetOnSpawn = false
 	gui.Parent = playerGui
 
-	local main = Instance.new("Frame")
-	main.AnchorPoint = Vector2.new(0.5, 0.5)
-	main.Position = UDim2.new(0.5, 0, 0.58, 0)
-	main.Size = UDim2.new(0, 330, 0, 275)
-	main.BackgroundColor3 = PALETTE.GlassDark
-	main.BackgroundTransparency = 0.24
-	main.ClipsDescendants = true
-	main.Parent = gui
-	applyLiquidGlass(main, 24, 0.4)
+	local win = Instance.new("Frame")
+	win.AnchorPoint = Vector2.new(0.5, 0.5)
+	win.Position = UDim2.new(0.5, 0, 0.56, 0)
+	win.Size = UDim2.new(0, 460, 0, 290)
+	win.ClipsDescendants = true
+	win.Parent = gui
+	styleGlass(win, 16, 0.22)
 
 	local scale = Instance.new("UIScale")
-	scale.Scale = 0.75
-	scale.Parent = main
-	tw(scale, 0.4, {Scale = 1}, Enum.EasingStyle.Back)
+	scale.Scale = 0.85
+	scale.Parent = win
+	tw(scale, 0.35, {Scale = 1}, Enum.EasingStyle.Back)
 
-	-- Header
+	-- Topbar kéo được
+	local topbar = Instance.new("Frame")
+	topbar.Size = UDim2.new(1, 0, 0, 38)
+	topbar.BackgroundTransparency = 1
+	topbar.Parent = win
+	makeDraggable(topbar, win)
+
 	local title = Instance.new("TextLabel")
-	title.Position = UDim2.new(0, 16, 0, 12)
-	title.Size = UDim2.new(1, -90, 0, 24)
+	title.Position = UDim2.new(0, 14, 0, 0)
+	title.Size = UDim2.new(1, -120, 1, 0)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.GothamBold
-	title.TextSize = 14
-	title.TextColor3 = PALETTE.Text
+	title.TextSize = 13
+	title.TextColor3 = C.Text
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Text = "Liquid Glass • Fix Lag"
-	title.Parent = main
+	title.Text = "⚡ Turbo Glass   Fix Lag V2"
+	title.Parent = topbar
 
-	local closeBtn = Instance.new("TextButton")
-	closeBtn.Position = UDim2.new(1, -44, 0, 12)
-	closeBtn.Size = UDim2.new(0, 28, 0, 24)
-	closeBtn.BackgroundColor3 = PALETTE.AccentDeep
-	closeBtn.BackgroundTransparency = 0.3
-	closeBtn.Font = Enum.Font.GothamBold
-	closeBtn.TextSize = 12
-	closeBtn.TextColor3 = PALETTE.Text
-	closeBtn.Text = "—"
-	closeBtn.Parent = main
-	Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
+	local function makeWinBtn(txt, offsetX, cb)
+		local b = Instance.new("TextButton")
+		b.Position = UDim2.new(1, offsetX, 0.5, -12)
+		b.Size = UDim2.new(0, 26, 0, 24)
+		b.BackgroundColor3 = C.Card
+		b.BackgroundTransparency = 0.35
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 12
+		b.TextColor3 = C.Text
+		b.Text = txt
+		b.Parent = topbar
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+		b.MouseButton1Click:Connect(cb)
+	end
 
 	local minimized = false
-	closeBtn.MouseButton1Click:Connect(function()
+	makeWinBtn("—", -94, function()
 		minimized = not minimized
-		tw(main, 0.32, {Size = minimized and UDim2.new(0, 170, 0, 46) or UDim2.new(0, 330, 0, 275)}, Enum.EasingStyle.Back)
-		closeBtn.Text = minimized and "+" or "—"
+		tw(win, 0.28, {Size = minimized and UDim2.new(0, 220, 0, 38) or UDim2.new(0, 460, 0, 290)}, Enum.EasingStyle.Back)
+	end)
+	makeWinBtn("□", -64, function()
+		tw(win, 0.25, {Size = UDim2.new(0, 520, 0, 330)}, Enum.EasingStyle.Back)
+	end)
+	makeWinBtn("×", -34, function()
+		gui:Destroy()
 	end)
 
-	-- Tab ngang
-	local tabHolder = Instance.new("Frame")
-	tabHolder.Position = UDim2.new(0, 14, 0, 44)
-	tabHolder.Size = UDim2.new(1, -28, 0, 30)
-	tabHolder.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	tabHolder.BackgroundTransparency = 0.65
-	tabHolder.Parent = main
-	Instance.new("UICorner", tabHolder).CornerRadius = UDim.new(0, 10)
+	-- Thanh Tab ngang gọn trên đầu nội dung
+	local tabBar = Instance.new("Frame")
+	tabBar.Position = UDim2.new(0, 12, 0, 42)
+	tabBar.Size = UDim2.new(1, -24, 0, 32)
+	tabBar.BackgroundColor3 = C.Card
+	tabBar.BackgroundTransparency = 0.45
+	tabBar.Parent = win
+	Instance.new("UICorner", tabBar).CornerRadius = UDim.new(0, 9)
 
-	local indicator = Instance.new("Frame")
-	indicator.Position = UDim2.new(0, 2, 0, 2)
-	indicator.Size = UDim2.new(0.5, -4, 1, -4)
-	indicator.BackgroundColor3 = PALETTE.AccentDeep
-	indicator.Parent = tabHolder
-	Instance.new("UICorner", indicator).CornerRadius = UDim.new(0, 8)
+	local tab1 = Instance.new("TextButton")
+	tab1.Size = UDim2.new(0.5, -4, 1, -4)
+	tab1.Position = UDim2.new(0, 2, 0, 2)
+	tab1.BackgroundColor3 = C.CardHover
+	tab1.Font = Enum.Font.GothamBold
+	tab1.TextSize = 12
+	tab1.TextColor3 = C.Text
+	tab1.Text = "🛠️ Tab 1 • Fix Lag (5 cấp)"
+	tab1.Parent = tabBar
+	Instance.new("UICorner", tab1).CornerRadius = UDim.new(0, 7)
 
-	local t1 = Instance.new("TextButton")
-	t1.Size = UDim2.new(0.5, 0, 1, 0)
-	t1.BackgroundTransparency = 1
-	t1.Font = Enum.Font.GothamBold
-	t1.TextSize = 12
-	t1.TextColor3 = PALETTE.Text
-	t1.Text = "Tab 1 • Fix Lag"
-	t1.Parent = tabHolder
+	local tab2 = Instance.new("TextButton")
+	tab2.Size = UDim2.new(0.5, -4, 1, -4)
+	tab2.Position = UDim2.new(0.5, 2, 0, 2)
+	tab2.BackgroundColor3 = C.Card
+	tab2.BackgroundTransparency = 0.7
+	tab2.Font = Enum.Font.GothamBold
+	tab2.TextSize = 12
+	tab2.TextColor3 = C.Sub
+	tab2.Text = "🎨 Tab 2 • Màu & Reset"
+	tab2.Parent = tabBar
+	Instance.new("UICorner", tab2).CornerRadius = UDim.new(0, 7)
 
-	local t2 = Instance.new("TextButton")
-	t2.Position = UDim2.new(0.5, 0, 0, 0)
-	t2.Size = UDim2.new(0.5, 0, 1, 0)
-	t2.BackgroundTransparency = 1
-	t2.Font = Enum.Font.GothamBold
-	t2.TextSize = 12
-	t2.TextColor3 = PALETTE.SubText
-	t2.Text = "Tab 2 • Màu"
-	t2.Parent = tabHolder
-
-	-- Page 1: 5 cấp độ Fix Lag
+	-- Page 1: 5 cấp độ dạng card giống ảnh
 	local p1 = Instance.new("ScrollingFrame")
-	p1.Position = UDim2.new(0, 14, 0, 82)
-	p1.Size = UDim2.new(1, -28, 1, -94)
+	p1.Position = UDim2.new(0, 12, 0, 82)
+	p1.Size = UDim2.new(1, -24, 1, -94)
 	p1.BackgroundTransparency = 1
 	p1.ScrollBarThickness = 3
-	p1.CanvasSize = UDim2.new(0, 0, 0, 220)
-	p1.Parent = main
+	p1.CanvasSize = UDim2.new(0, 0, 0, 315)
+	p1.Parent = win
 
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
-	layout.Parent = p1
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 7)
+	list.Parent = p1
 
-	local levels = {
-		{1, "Cấp 1: Giảm đồ họa"},
-		{2, "Cấp 2: Giảm đồ họa + Xóa hiệu ứng"},
-		{3, "Cấp 3: Giảm đồ họa + Xóa item & lag"},
-		{4, "Cấp 4: Dọn đèn + Siêu tối ưu"},
-		{5, "Cấp 5: Xóa sạch màu (Đen trắng)"},
+	local cards = {
+		{1, "📉 Cấp 1 • Giảm đồ họa", "Tắt bóng, sương mù, hậu kỳ"},
+		{2, "🧹 Cấp 2 • Giảm đồ họa + Xóa đồ", "Tắt hạt hiệu ứng, decal, texture"},
+		{3, "⚙️ Cấp 3 • Xóa item & giảm lag", "Ép SmoothPlastic, xóa texture mesh"},
+		{4, "💡 Cấp 4 • Tối ưu sâu", "Tắt đèn phụ, dọn bề mặt nặng"},
+		{5, "⬜ Cấp 5 • Không còn màu gì", "Đen trắng xám hoàn toàn, max FPS"},
 	}
 
-	for _, item in ipairs(levels) do
-		local lvl, label = item[1], item[2]
-		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, -6, 0, 36)
-		btn.BackgroundColor3 = Color3.fromRGB(22, 36, 31)
-		btn.BackgroundTransparency = 0.25
-		btn.Font = Enum.Font.GothamBold
-		btn.TextSize = 12
-		btn.TextColor3 = PALETTE.Text
-		btn.Text = label
-		btn.Parent = p1
-		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+	for _, c in ipairs(cards) do
+		local row = Instance.new("TextButton")
+		row.Size = UDim2.new(1, -6, 0, 54)
+		row.BackgroundColor3 = C.Card
+		row.BackgroundTransparency = 0.25
+		row.Text = ""
+		row.AutoButtonColor = false
+		row.Parent = p1
+		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 10)
 
-		btn.MouseButton1Click:Connect(function()
-			tw(btn, 0.15, {BackgroundColor3 = PALETTE.AccentDeep})
-			runFixLagLevel(lvl, function()
-				tw(btn, 0.25, {BackgroundColor3 = Color3.fromRGB(22, 36, 31)})
+		local rStroke = Instance.new("UIStroke")
+		rStroke.Color = C.Stroke
+		rStroke.Thickness = 1
+		rStroke.Transparency = 0.72
+		rStroke.Parent = row
+
+		local t = Instance.new("TextLabel")
+		t.Position = UDim2.new(0, 14, 0, 8)
+		t.Size = UDim2.new(1, -50, 0, 20)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.GothamBold
+		t.TextSize = 13
+		t.TextColor3 = C.Text
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.Text = c[2]
+		t.Parent = row
+
+		local d = Instance.new("TextLabel")
+		d.Position = UDim2.new(0, 14, 0, 29)
+		d.Size = UDim2.new(1, -50, 0, 16)
+		d.BackgroundTransparency = 1
+		d.Font = Enum.Font.Gotham
+		d.TextSize = 11
+		d.TextColor3 = C.Sub
+		d.TextXAlignment = Enum.TextXAlignment.Left
+		d.Text = c[3]
+		d.Parent = row
+
+		local chev = Instance.new("TextLabel")
+		chev.Position = UDim2.new(1, -30, 0, 0)
+		chev.Size = UDim2.new(0, 20, 1, 0)
+		chev.BackgroundTransparency = 1
+		chev.Font = Enum.Font.GothamBold
+		chev.TextSize = 16
+		chev.TextColor3 = C.Sub
+		chev.Text = "›"
+		chev.Parent = row
+
+		row.MouseButton1Click:Connect(function()
+			tw(row, 0.15, {BackgroundColor3 = C.CardHover})
+			runFixLagLevel(c[1], function()
+				tw(row, 0.25, {BackgroundColor3 = C.Card})
 			end)
 		end)
 	end
 
-	-- Page 2: Khôi phục màu
+	-- Page 2: Reset màu
 	local p2 = Instance.new("Frame")
-	p2.Position = UDim2.new(0, 14, 0, 82)
-	p2.Size = UDim2.new(1, -28, 1, -94)
+	p2.Position = UDim2.new(0, 12, 0, 82)
+	p2.Size = UDim2.new(1, -24, 1, -94)
 	p2.BackgroundTransparency = 1
 	p2.Visible = false
-	p2.Parent = main
+	p2.Parent = win
 
 	local resetBtn = Instance.new("TextButton")
-	resetBtn.Size = UDim2.new(1, 0, 0, 42)
-	resetBtn.BackgroundColor3 = PALETTE.AccentDeep
+	resetBtn.Size = UDim2.new(1, 0, 0, 52)
+	resetBtn.BackgroundColor3 = C.Card
+	resetBtn.BackgroundTransparency = 0.2
 	resetBtn.Font = Enum.Font.GothamBold
 	resetBtn.TextSize = 13
-	resetBtn.TextColor3 = PALETTE.Text
-	resetBtn.Text = "Khôi phục màu (Tắt Cấp 5)"
+	resetBtn.TextColor3 = C.Ok
+	resetBtn.Text = "♻️ Khôi phục màu (Tắt Cấp 5)"
 	resetBtn.Parent = p2
-	Instance.new("UICorner", resetBtn).CornerRadius = UDim.new(0, 12)
+	Instance.new("UICorner", resetBtn).CornerRadius = UDim.new(0, 10)
 	resetBtn.MouseButton1Click:Connect(resetColors)
 
-	t1.MouseButton1Click:Connect(function()
-		tw(indicator, 0.25, {Position = UDim2.new(0, 2, 0, 2)})
+	tab1.MouseButton1Click:Connect(function()
 		p1.Visible, p2.Visible = true, false
+		tab1.TextColor3, tab2.TextColor3 = C.Text, C.Sub
+		tw(tab1, 0.2, {BackgroundTransparency = 0})
+		tw(tab2, 0.2, {BackgroundTransparency = 0.7})
 	end)
-	t2.MouseButton1Click:Connect(function()
-		tw(indicator, 0.25, {Position = UDim2.new(0.5, 2, 0, 2)})
+	tab2.MouseButton1Click:Connect(function()
 		p1.Visible, p2.Visible = false, true
+		tab1.TextColor3, tab2.TextColor3 = C.Sub, C.Text
+		tw(tab1, 0.2, {BackgroundTransparency = 0.7})
+		tw(tab2, 0.2, {BackgroundTransparency = 0})
 	end)
 end
 
---// 3. MÀN HÌNH NHẬP KEY (key: tuananh)
+--// 3. KEY GUI (key: tuananh)
 local function createKeyGui()
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "LiquidKeyGui"
+	gui.Name = "TurboKeyGui"
 	gui.ResetOnSpawn = false
 	gui.Parent = playerGui
 
 	local card = Instance.new("Frame")
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.new(0.5, 0, 0.5, 0)
-	card.Size = UDim2.new(0, 290, 0, 165)
-	card.BackgroundColor3 = PALETTE.GlassDark
-	card.BackgroundTransparency = 0.2
+	card.Size = UDim2.new(0, 300, 0, 165)
 	card.Parent = gui
-	applyLiquidGlass(card, 22, 0.35)
+	styleGlass(card, 16, 0.2)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Position = UDim2.new(0, 16, 0, 16)
 	lbl.Size = UDim2.new(1, -32, 0, 24)
 	lbl.BackgroundTransparency = 1
 	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 15
-	lbl.TextColor3 = PALETTE.Text
-	lbl.Text = "Nhập Key để mở"
+	lbl.TextSize = 14
+	lbl.TextColor3 = C.Text
+	lbl.Text = "🔑 Nhập Key để mở"
 	lbl.Parent = card
 
 	local box = Instance.new("TextBox")
 	box.Position = UDim2.new(0, 18, 0, 52)
 	box.Size = UDim2.new(1, -36, 0, 38)
-	box.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	box.BackgroundTransparency = 0.45
+	box.BackgroundColor3 = C.Card
+	box.BackgroundTransparency = 0.35
 	box.Font = Enum.Font.Gotham
 	box.TextSize = 13
-	box.TextColor3 = PALETTE.Text
+	box.TextColor3 = C.Text
 	box.PlaceholderText = "Nhập key..."
 	box.Text = ""
 	box.ClearTextOnFocus = false
 	box.Parent = card
-	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 10)
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 9)
 
-	local status = Instance.new("TextLabel")
-	status.Position = UDim2.new(0, 18, 0, 93)
-	status.Size = UDim2.new(1, -36, 0, 18)
-	status.BackgroundTransparency = 1
-	status.Font = Enum.Font.Gotham
-	status.TextSize = 11
-	status.TextColor3 = PALETTE.Danger
-	status.Text = ""
-	status.Parent = card
+	local err = Instance.new("TextLabel")
+	err.Position = UDim2.new(0, 18, 0, 92)
+	err.Size = UDim2.new(1, -36, 0, 18)
+	err.BackgroundTransparency = 1
+	err.Font = Enum.Font.Gotham
+	err.TextSize = 11
+	err.TextColor3 = C.Bad
+	err.Text = ""
+	err.Parent = card
 
 	local btn = Instance.new("TextButton")
-	btn.Position = UDim2.new(0, 18, 0, 115)
+	btn.Position = UDim2.new(0, 18, 0, 114)
 	btn.Size = UDim2.new(1, -36, 0, 34)
-	btn.BackgroundColor3 = PALETTE.AccentDeep
+	btn.BackgroundColor3 = C.CardHover
 	btn.Font = Enum.Font.GothamBold
 	btn.TextSize = 13
-	btn.TextColor3 = PALETTE.Text
+	btn.TextColor3 = C.Text
 	btn.Text = "Xác nhận"
 	btn.Parent = card
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 9)
 
 	btn.MouseButton1Click:Connect(function()
 		if box.Text == CORRECT_KEY then
 			gui:Destroy()
 			createDynamicIsland()
-			openMainMenu()
+			openTurboMenu()
 		else
-			status.Text = "Sai key rồi bé ơi!"
-			tw(card, 0.08, {Position = UDim2.new(0.5, -8, 0.5, 0)}).Completed:Connect(function()
-				tw(card, 0.08, {Position = UDim2.new(0.5, 8, 0.5, 0)}).Completed:Connect(function()
-					tw(card, 0.08, {Position = UDim2.new(0.5, 0, 0.5, 0)})
-				end)
-			end)
+			err.Text = "Sai key rồi bé ơi!"
 		end
 	end)
 end
