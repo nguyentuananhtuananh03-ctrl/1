@@ -1,0 +1,7097 @@
+local a=cloneref or clonereference or function(a)return a end
+
+local b=a(game:GetService"Workspace")
+local c=a(game:GetService"Players")
+local d=a(game:GetService"ReplicatedStorage")
+local e=a(game:GetService"CoreGui")
+local f=a(game:GetService"RunService")
+local g=a(game:GetService"HttpService")
+local h=a(game:GetService"PathfindingService")
+local i=a(game:GetService"VirtualInputManager")
+local j=a(game:GetService"TextChatService")
+local k=a(game:GetService"UserInputService")
+local l=a(game:GetService"Lighting")
+local m=a(game:GetService"Stats")
+
+local n=request or http_request or(http and http.request)or(syn and syn.request)
+
+
+
+
+
+local o=121734482848047
+local p="https://cursedhub.lol/Forsaken-SnowBallFFA.lua"
+local q="zxcursedsocute/snowball_build.lua"
+
+local function getSnowballBuild()
+local r,s=pcall(function()return game:HttpGet(p)end)
+if r and type(s)=="string"and#s>200 then
+pcall(function()
+if isfolder and not isfolder"zxcursedsocute"then makefolder"zxcursedsocute"end
+if writefile then writefile(q,s)end
+end)
+return s
+end
+
+local t,u=pcall(function()
+if isfile and isfile(q)then return readfile(q)end
+return nil
+end)
+if t and type(u)=="string"and#u>200 then
+return u
+end
+return nil
+end
+
+if game.PlaceId==o then
+local r=getSnowballBuild()
+if r then
+local s=loadstring(r)
+if s then return s()end
+end
+end
+
+
+local r=getgenv().ForsakenFK or{}
+getgenv().ForsakenFK=r
+
+
+function r.tryRequire(s)
+local t,u=pcall(require,s)
+return t and u or nil
+end
+
+if not r.core then
+r.core=true
+
+local s=c.LocalPlayer
+
+
+
+
+function r.make(t,u,v)
+local w=Instance.new(t)
+local x=u and u.Children
+if u then
+for y,z in pairs(u)do
+if y~="Children"then
+pcall(function()w[y]=z end)
+end
+end
+end
+if x then
+for y,z in ipairs(x)do
+z.Parent=w
+end
+end
+if v then w.Parent=v end
+return w
+end
+
+
+
+
+
+
+
+
+local t={
+[0]=Enum.Font.Gotham,
+[1]=Enum.Font.GothamMedium,
+[2]=Enum.Font.Code,
+[3]=Enum.Font.RobotoMono,
+}
+local u
+
+local function getTagScreen()
+if u and u.Parent then return u end
+local v
+pcall(function()if gethui then v=gethui()end end)
+if not v then pcall(function()v=game:GetService"CoreGui"end)end
+if not v then
+pcall(function()
+local w=c.LocalPlayer or s
+v=w and w:WaitForChild("PlayerGui",5)or nil
+end)
+end
+if not v then return nil end
+
+local w=Instance.new"ScreenGui"
+w.Name="FK_TextTags"
+w.ResetOnSpawn=false
+w.IgnoreGuiInset=true
+w.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+pcall(function()w.DisplayOrder=100 end)
+w.Parent=v
+u=w
+return w
+end
+
+function r.textTag()
+local v=getTagScreen()
+
+local w=Instance.new"TextLabel"
+w.BackgroundTransparency=1
+w.AutomaticSize=Enum.AutomaticSize.XY
+w.Size=UDim2.new(0,0,0,0)
+w.Font=Enum.Font.Code
+w.TextSize=14
+w.TextColor3=Color3.new(1,1,1)
+w.TextStrokeTransparency=0
+w.TextStrokeColor3=Color3.new(0,0,0)
+w.TextWrapped=false
+w.Text=""
+w.Visible=false
+if v then w.Parent=v end
+
+local x,y=true,true
+local z=Vector2.new(0,0)
+
+local function applyAnchor()
+w.AnchorPoint=Vector2.new(x and 0.5 or 0,x and 0.5 or 0)
+w.Position=UDim2.new(0,z.X,0,z.Y)
+end
+applyAnchor()
+
+local A={Center=true,Outline=true,Font=2}
+return setmetatable({
+Remove=function()pcall(function()w:Destroy()end)end,
+Destroy=function()pcall(function()w:Destroy()end)end,
+},{
+__index=function(B,C)
+if C=="Visible"then return w.Visible
+elseif C=="Text"then return w.Text
+elseif C=="Size"then return w.TextSize
+elseif C=="Color"then return w.TextColor3
+elseif C=="Position"then return z
+elseif C=="Center"then return x
+elseif C=="Outline"then return y
+elseif C=="Font"then return A.Font end
+return A[C]
+end,
+__newindex=function(B,C,D)
+if C=="Visible"then
+if D and not w.Parent then
+local E=getTagScreen()
+if E then w.Parent=E end
+end
+w.Visible=D and true or false
+elseif C=="Text"then
+w.Text=D
+elseif C=="Size"then
+w.TextSize=D
+elseif C=="Color"then
+w.TextColor3=D
+elseif C=="Position"then
+z=D
+w.Position=UDim2.new(0,z.X,0,z.Y)
+elseif C=="Center"then
+x=D and true or false
+A.Center=x
+applyAnchor()
+elseif C=="Outline"then
+y=D and true or false
+A.Outline=y
+w.TextStrokeTransparency=y and 0 or 1
+elseif C=="Font"then
+A.Font=D
+w.Font=t[D]or Enum.Font.Code
+else
+A[C]=D
+end
+end,
+})
+end
+
+
+
+
+local v,w={},{}
+local x,y={},{}
+
+local function watchFolder(z,A,B)
+task.spawn(function()
+while true do
+local C=b:FindFirstChild"Players"
+local D=C and C:FindFirstChild(z)
+
+if D then
+local function add(E)
+if E:IsA"Model"and not B[E]then
+B[E]=true
+table.insert(A,E)
+end
+end
+local function rem(E)
+B[E]=nil
+for F=#A,1,-1 do
+if A[F]==E then table.remove(A,F)end
+end
+end
+
+
+local E=D.ChildAdded:Connect(add)
+local F=D.ChildRemoved:Connect(rem)
+local G=false
+local H=C.ChildRemoved:Connect(function(H)
+if H==D then G=true end
+end)
+
+for I,J in ipairs(D:GetChildren())do add(J)end
+
+while D.Parent and not G do
+task.wait(1)
+end
+
+E:Disconnect();F:Disconnect();H:Disconnect()
+for I=#A,1,-1 do
+B[A[I] ]=nil
+table.remove(A,I)
+end
+end
+
+task.wait(1)
+end
+end)
+end
+watchFolder("Killers",v,x)
+watchFolder("Survivors",w,y)
+
+r.Roster={
+killers=function()return v end,
+survivors=function()return w end,
+}
+
+
+
+
+local z=setmetatable({},{__mode="k"})
+
+function r.rayParams(A)
+local B=(A and A[1])or b
+local C=z[B]
+if not C then
+C=RaycastParams.new()
+C.FilterType=Enum.RaycastFilterType.Exclude
+C.IgnoreWater=true
+z[B]=C
+end
+C.FilterDescendantsInstances=A or{}
+return C
+end
+
+
+
+
+r.sounds={}
+do
+local A={}
+
+function r.sounds.on(B)
+A[#A+1]=B
+local C=#A
+return function()A[C]=nil end
+end
+
+local function wire(B)
+if not B:IsA"Sound"or B:GetAttribute"__FK_SOUND"then return end
+B:SetAttribute("__FK_SOUND",true)
+
+local function fire()
+for C=1,#A do
+local D=A[C]
+if D then pcall(D,B)end
+end
+end
+
+B.Played:Connect(fire)
+B:GetPropertyChangedSignal"IsPlaying":Connect(function()
+if B.IsPlaying then fire()end
+end)
+if B.IsPlaying then fire()end
+end
+
+task.delay(0.5,function()
+for B,C in ipairs(b:GetDescendants())do
+pcall(wire,C)
+end
+b.DescendantAdded:Connect(function(B)
+task.defer(function()pcall(wire,B)end)
+end)
+end)
+end
+
+
+
+
+
+
+
+
+
+r.namecall={}
+do
+local A={}
+local B=false
+
+function r.namecall.add(C)
+r.namecall.install()
+A[#A+1]=C
+local D=#A
+return function()A[D]=nil end
+end
+
+function r.namecall.install()
+if B then return end
+B=true
+
+local C
+local function handler(D,...)
+local E=getnamecallmethod and getnamecallmethod()
+if E=="FireServer"or E=="InvokeServer"then
+local F={...}
+for G=1,#A do
+local H=A[G]
+if H then
+local I,J=pcall(H,D,E,F)
+if I then
+if J==false then return end
+if type(J)=="table"then F=J end
+end
+end
+end
+return C(D,table.unpack(F))
+end
+return C(D,...)
+end
+
+local D=newcclosure and newcclosure(handler)or handler
+
+if hookmetamethod then
+C=hookmetamethod(game,"__namecall",D)
+else
+local E=getrawmetatable(game)
+C=E.__namecall
+setreadonly(E,false)
+E.__namecall=D
+setreadonly(E,true)
+end
+end
+end
+
+end
+
+
+
+function r.liveTargetRoot(s,t,u,v,w,x)
+if typeof(s)~="Instance"or not t or s.Parent~=t then return nil end
+local y=s:FindFirstChild"HumanoidRootPart"
+if not y and w then y=s.PrimaryPart end
+local z=s:FindFirstChildOfClass"Humanoid"
+if not y or not y:IsA"BasePart"or not z or z.Health<=0 then return nil end
+if x and s:GetAttribute"Undetectable"then return nil end
+if(y.Position-u).Magnitude>v then return nil end
+return y
+end
+
+function r.disconnectAll(s)
+for t,u in ipairs(s)do
+if u and u.Connected then u:Disconnect()end
+end
+table.clear(s)
+end
+
+function r.killerRayParams(s)
+local t=RaycastParams.new()
+t.FilterType=Enum.RaycastFilterType.Exclude
+t.RespectCanCollide=true
+local u=b:FindFirstChild"Players"
+t.FilterDescendantsInstances=u and{u}or{s}
+pcall(function()t.CollisionGroup="Killers"end)
+return t
+end
+
+function r.interceptTime(s,t,u)
+if u<=0 then return 0 end
+local v=t:Dot(t)-u*u
+local w=2*s:Dot(t)
+local x=s:Dot(s)
+if x<0.0001 then return 0 end
+if math.abs(v)<0.0001 then
+if math.abs(w)>0.0001 and-x/w>=0 then return-x/w end
+else
+local y=w*w-4*v*x
+if y>=0 then
+local z=math.sqrt(y)
+local A,B=(-w-z)/(2*v),(-w+z)/(2*v)
+local C=math.huge
+if A>=0 then C=A end
+if B>=0 then C=math.min(C,B)end
+if C<math.huge then return C end
+end
+end
+return s.Magnitude/u
+end
+
+local s
+local t
+
+local u=c.LocalPlayer
+local v=u.PlayerGui
+local w=b.CurrentCamera
+
+local x=d:FindFirstChild"Assets"or d:WaitForChild("Assets",10)
+local y=d:FindFirstChild"Modules"or d:WaitForChild("Modules",10)
+
+
+
+
+local function resolveNetworkModule()
+if not y then return nil end
+local z=y:FindFirstChild"Network"or y:WaitForChild("Network",10)
+if not z then
+local A=y:FindFirstChild("Network",true)
+return(A and A:IsA"ModuleScript")and A or nil
+end
+if z:IsA"ModuleScript"then return z end
+local A=z:FindFirstChild"Network"or z:WaitForChild("Network",10)
+if A and A:IsA"ModuleScript"then return A end
+for B,C in ipairs(y:GetDescendants())do
+if C.Name=="Network"and C:IsA"ModuleScript"then return C end
+end
+return nil
+end
+
+local z=resolveNetworkModule()
+function getNetworkLibrary()
+local A=(getgenv and getgenv())or _G
+if type(A.__TUANANHSAKEN_NETWORK_LIBRARY)=="table"then
+return A.__TUANANHSAKEN_NETWORK_LIBRARY
+end
+if not z or not z:IsA"ModuleScript"then return nil end
+local B,C=pcall(require,z)
+if B and type(C)=="table"then
+A.__TUANANHSAKEN_NETWORK_LIBRARY=C
+return C
+end
+return nil
+end
+local A=z and(z:FindFirstChild"RemoteEvent"or y:FindFirstChild("RemoteEvent",true))
+
+local B=b.Players
+local C=B and B.Killers
+local D=B and B.Survivors
+local E=b.Map.Ingame
+
+local F={
+StaffState=false,
+Staff={},
+StaffLeave=false,
+StaffLeaveDelay=0,
+Invisibility=false,
+FlyBind=false,
+Noclip=false,
+BaseSpeed=12,
+JumpPower=50,
+AutoGhostRiddles=true,
+
+DisableOutline=0,
+HFillTransparency=0.8,
+KillerEsp=false,
+PlayersTagsEsp=false,
+ObjectsTagsEsp=false,
+SurvivorsEsp=false,
+EspKillerColor=Color3.fromRGB(255,0,0),
+EspKillerSupportColor=Color3.fromRGB(180,0,0),
+EspSurvivorsColor=Color3.fromRGB(0,255,0),
+GeneratorEsp=false,
+GeneratorEsp2=false,
+GeneratorColor=Color3.fromRGB(255,255,0),
+FakeGeneratorColor=Color3.fromRGB(255,165,0),
+DoneGeneratorColor=Color3.fromRGB(0,255,0),
+AntiInvisiblePlayers=false,
+ItemEsp2=false,
+BloxyColaEsp=false,
+MedkitEsp=false,
+BloxyColaColor=Color3.fromRGB(85,0,255),
+MedkitColor=Color3.fromRGB(85,0,255),
+TaphTrapsEsp=false,
+TaphTrapsEspColor=Color3.fromRGB(255,165,0),
+VeeronicaGraffitiEsp=false,
+VeeronicaGraffitiEspColor=Color3.fromRGB(255,192,203),
+RespawnLocationEsp=false,
+RespawnLocationEspColor=Color3.fromRGB(0,255,255),
+BuildermanEsp=false,
+BuildermanEspColor=Color3.fromRGB(0,255,255),
+AzureEsp=false,
+AzureEspColor=Color3.fromRGB(128,0,128),
+GiftEsp=false,
+GiftTags=false,
+GiftEspColor=Color3.fromRGB(120,205,255),
+
+AutoGeneratorsTime=1.05,
+GeneratorsUI=false,
+RandomGenTime=false,
+
+NormalFaceCheck=false,
+AimBot=false,
+AimBotMethod="Camera Lock",
+AimBotDistance=20,
+AimBotPrediction=0.1,
+AimBotSmoothness=35,
+AimBotPart="Head",
+AimBotPingComp=false,
+SingleTargetMode=false,
+CurrentTarget=nil,
+AimTargetType="Auto",
+
+VisualizeRadius=false,
+AutoBlocStuds=5,
+AutoBlockChance=100,
+AutoBlockm1c=false,
+WallCheck=false,
+VisWallCheck=false,
+FacingCheck=false,
+VisFacing=false,
+AntiSpin=false,
+VisAntiSpin=false,
+SpeedPredict=false,
+OverrideHitboxSizes=false,
+Delays={},
+
+MobileFakeBlockEnabled=false,
+
+AutoPunch=false,
+AutoPunchStuds=15,
+AutoPunch_method="HumanoidRoot Lock",
+PunchDelay=0,
+AnimCheck=false,
+GhostPunch=false,
+GhostBlock=false,
+
+PizzaAimbot=false,
+PizzaTargetLowestHP=false,
+PizzaLockMode="HumanoidRoot Lock",
+PizzaSpeed=80,
+PizzaPrediction=0,
+PizzaSmoothness=0.5,
+InfRushHour=false,
+RushHourCD=3,
+
+AutoCoinFlip=false,
+Shoot_Aim_helper=false,
+Shoot_Aim_helper_method="HumanoidRoot Lock",
+Shoot_Aim_helper_look_loock=1.6,
+GhostShoot=false,
+AutoTrick=false,
+AutoEatChicken=false,
+Auto_Eat_Chicken_HP=65,
+Auto_Eat_Chicken_Distance=30,
+Auto_Slash_Shad=false,
+ShedSlashAimbot=false,
+Auto_Slash_Shad_Dis=10,
+ANosferatuHook=false,
+ANosferatuHookCoolDown=0.3,
+SpectateDetector=false,
+AntiUpsidedown=false,
+SkipDeathScreen=false,
+ThreatWarning=false,
+AntiDetectSpectate=false,
+SixerInfinitePursuit=false,
+NosferatuInfiniteDive=false,
+TrollC00lGui=false,
+CancellableC00lGui=false,
+NoliRushControl=false,
+AutoRagingPace=false,
+RagingPaceDistance=30,
+CustomRagingPaceSpeed=false,
+RagingPaceSpeedValue=2.1,
+
+AntiFallSlowness=false,
+AntiStun=false,
+
+Animid=nil,
+SelectedKiller=nil,
+UseKillerAnimations=false,
+UseKillerSounds=false,
+MobileAttackButtonEnabled=false,
+
+KillerAutoFarm=false,
+
+SurvivorAutoFarm2=false,
+Invisibility2=false,
+KillerDist=30,
+CollectGinger=true,
+ChargeGenerators=true,
+DrawPaths=false,
+AutoCollectGingerbread=false,
+ResetIfKiller=true,
+
+AutoCloseEndGameScreen=false,
+NicknameReplacerEnabled=false,
+
+InfiniteCola=false,
+HitboxExpander=false,
+HitboxTargetMode="Distance",
+HitboxExpanderDistance=10
+}
+
+local G=loadstring(game:HttpGet"https://raw.githubusercontent.com/zxcursedsocute/UI-Library/refs/heads/main/Mini6")()
+
+
+local H=G.CreateWindow{
+Name="TUANANH — Forsaken",
+Size=620,
+Version="version 1.7",
+Theme="Cursed"
+}
+
+local I="zxcursedsocute"
+local J=I.."/last_config.txt"
+local K="forsaken.json"
+
+if isfile(J)then
+K=readfile(J)
+end
+
+H:SetSavePath(I,K)
+
+
+
+
+
+local L={
+{code="en",name="English"},
+{code="ru",name="Русский"},
+{code="pt",name="Português (BR)"},
+{code="es",name="Español"},
+{code="ja",name="日本語"},
+}
+local M=I.."/lang.txt"
+local N="https://raw.githubusercontent.com/zxcursedsocute/UI-Library/refs/heads/main/lang.json"
+
+local O,P={},{}
+for Q,R in ipairs(L)do
+O[R.code]=R
+P[R.name]=R
+end
+
+local Q={Language="en",Catalog={}}
+
+local function T(R)
+if type(R)~="string"then return R end
+return Q.Catalog[R]or R
+end
+
+
+pcall(function()
+if isfile and isfile(M)then
+local R=tostring(readfile(M)):gsub("%s+","")
+if O[R]then Q.Language=R end
+end
+end)
+
+if Q.Language~="en"then
+local R,S=pcall(function()return game:HttpGet(N)end)
+if R and type(S)=="string"and#S>100 then
+local U,V=pcall(function()return g:JSONDecode(S)end)
+if U and type(V)=="table"and type(V[Q.Language])=="table"then
+Q.Catalog=V[Q.Language]
+end
+end
+end
+
+
+local R={
+AddToggle="Toggles",
+AddSlider="Sliders",
+AddInput="Inputs",
+AddKeybind="Keybinds",
+AddColorPicker="ColorPickers",
+AddDropdown="Dropdowns",
+AddButton=false,
+AddList=false,
+}
+
+local function localizeTab(S)
+if not S or S.Localized then return S end
+S.Localized=true
+
+for U,V in pairs(R)do
+local W=S[U]
+if W then
+S[U]=function(X,Y,...)
+if type(Y)~="table"then return W(X,Y,...)end
+local Z=Y.Name
+local _={}
+for aa,ab in pairs(Y)do _[aa]=ab end
+_.Name=T(Y.Name)
+_.Description=T(Y.Description)
+local aa=W(X,_,...)
+
+local ab=V and X.AllElements and X.AllElements[V]
+if ab and Z and _.Name~=Z then
+ab[_.Name]=nil
+ab[Z]=aa
+end
+return aa
+end
+end
+end
+
+local aa=S.AddSection
+if aa then
+S.AddSection=function(ab,U,...)return aa(ab,T(U),...)end
+end
+
+local ab=S.AddParagraph
+if ab then
+S.AddParagraph=function(U,V,W,...)return ab(U,T(V),T(W),...)end
+end
+
+return S
+end
+
+local function localizeCategory(aa)
+if not aa or aa.Localized then return aa end
+aa.Localized=true
+local ab=aa.AddTab
+aa.AddTab=function(S,U,...)return localizeTab(ab(S,T(U),...))end
+return aa
+end
+
+local aa=H.AddCategory
+H.AddCategory=function(ab,S,...)return localizeCategory(aa(ab,T(S),...))end
+
+
+
+local function localizeObject(ab)
+local S=Q.Catalog[ab.Text]
+if S then ab.Text=S end
+end
+
+local function localizeLibraryText()
+if Q.Language=="en"or not H.UI then return end
+for ab,S in ipairs(H.UI:GetDescendants())do
+if S:IsA"TextLabel"or S:IsA"TextButton"then localizeObject(S)end
+end
+end
+
+if Q.Language~="en"then
+H.UI.DescendantAdded:Connect(function(ab)
+if ab:IsA"TextLabel"or ab:IsA"TextButton"then localizeObject(ab)end
+end)
+end
+
+
+
+
+local ab={
+KillerAnimations={
+["12426"]=true,["18885909645"]=true,["18885939653"]=true,["70371667919898"]=true,["70483423693126"]=true,
+["70785407091644"]=true,["70901805505719"]=true,["70948173568515"]=true,["72519934702303"]=true,
+["74119697474847"]=true,["74707328554358"]=true,["75664524392308"]=true,["76501992854604"]=true,
+["76514255015268"]=true,["77375846492436"]=true,["77548169329982"]=true,["79340262959558"]=true,
+["79706339461226"]=true,["80112431813739"]=true,["80277760801310"]=true,["80348034056635"]=true,
+["80398233021916"]=true,["80522957122498"]=true,["80640560792047"]=true,["81299297965542"]=true,
+["81639435858902"]=true,["81803417290685"]=true,["82113744478546"]=true,["82259780706234"]=true,
+["83403561088276"]=true,["83684013007336"]=true,["83829782357897"]=true,["84069821282466"]=true,
+["84274896493972"]=true,["84449964607732"]=true,["84549159308650"]=true,["84856423728667"]=true,
+["86204001129974"]=true,["87866869470341"]=true,["87989533095285"]=true,["88451353906104"]=true,
+["88970503168421"]=true,["89182710199063"]=true,["90620531468240"]=true,["90919242780795"]=true,
+["91509234639766"]=true,["91628732643385"]=true,["92231737384093"]=true,["92567970681901"]=true,
+["93069721274110"]=true,["93070990592009"]=true,["93284670378212"]=true,["93366464803829"]=true,
+["94113398437420"]=true,["94356330920241"]=true,["94634594529334"]=true,["94735038402665"]=true,
+["94958041603347"]=true,["95425798066509"]=true,["96805324783377"]=true,["97167027849946"]=true,
+["97903954245002"]=true,["98021909071392"]=true,["98151933971505"]=true,["99824350842479"]=true,
+["99829427721752"]=true,["101656493198743"]=true,["102111078266527"]=true,["102638845899011"]=true,
+["102740535958511"]=true,["103526858588753"]=true,["103806241180745"]=true,["104980456408239"]=true,
+["105249651793722"]=true,["105439607414777"]=true,["105458267857995"]=true,["105458270463374"]=true,
+["106427068964975"]=true,["106538427162796"]=true,["106774825859733"]=true,["106776364623742"]=true,
+["106847695270773"]=true,["106860049270347"]=true,["107466643450438"]=true,["107901881588386"]=true,
+["108087872216159"]=true,["108196996477620"]=true,["108294667115480"]=true,["109572851772132"]=true,
+["109667959938617"]=true,["110146633029148"]=true,["110640834973139"]=true,["110702884830060"]=true,
+["110978267403871"]=true,["111985378056728"]=true,["112135252467978"]=true,["112202063446812"]=true,
+["112214222301930"]=true,["112366541922769"]=true,["112748196946666"]=true,["113044817561701"]=true,
+["114126519127454"]=true,["114266653674439"]=true,["114506382930939"]=true,["116250166603410"]=true,
+["116489150265990"]=true,["116618003477002"]=true,["117599696256206"]=true,["118298475669935"]=true,
+["118447338594560"]=true,["118919403162061"]=true,["119062842291223"]=true,["120112897026015"]=true,
+["120950360130737"]=true,["121080480916189"]=true,["121086746534252"]=true,["121293883585738"]=true,
+["121858217776572"]=true,["121925482199368"]=true,["122059627114171"]=true,["122100542198115"]=true,
+["122709416391891"]=true,["122915005018166"]=true,["123058272691729"]=true,["123172382755876"]=true,
+["123345437821399"]=true,["124269076578545"]=true,["124411349101789"]=true,["124705663396411"]=true,
+["125403313786645"]=true,["126171487400618"]=true,["126355327951215"]=true,["126654961540956"]=true,
+["126681776859538"]=true,["126727756047566"]=true,["126830014841198"]=true,["126896426760253"]=true,
+["127245564598429"]=true,["127774626396280"]=true,["127846074966393"]=true,["128557115409603"]=true,
+["129260077168659"]=true,["129405885079224"]=true,["129442283793163"]=true,["129638875679599"]=true,
+["129921445546291"]=true,["129976080405072"]=true,["130321333480982"]=true,["130958529065375"]=true,
+["131219306779772"]=true,["131543461321709"]=true,["131642454238375"]=true,["132243194360714"]=true,
+["132652818910880"]=true,["133336594357903"]=true,["133465310944510"]=true,["133647085086498"]=true,
+["134667750748539"]=true,["135349868049670"]=true,["135853087227453"]=true,["136579150929627"]=true,
+["137314737492715"]=true,["137488556769630"]=true,["137679730950847"]=true,["138938529389204"]=true,
+["139113610178750"]=true,["139768868571459"]=true,["140177659399268"]=true
+},
+SurvivorAnimations={
+["71190646367497"]=true,["72007882634344"]=true,["72685103823181"]=true,["73253354298640"]=true,
+["73498047942903"]=true,["73502073176819"]=true,["73958366945004"]=true,["74291573260497"]=true,
+["76295395328997"]=true,["77062636715627"]=true,["77119710693654"]=true,["77448521277146"]=true,
+["78440860685556"]=true,["79331370895011"]=true,["81227838714974"]=true,["81905101227053"]=true,
+["82137285150006"]=true,["86096387000557"]=true,["86709774283672"]=true,["87259391926321"]=true,
+["87716278630738"]=true,["89448354637442"]=true,["91794561199608"]=true,["91831017187876"]=true,
+["92532836752118"]=true,["93908860214532"]=true,["95834791596491"]=true,["96173857867228"]=true,
+["97623143664485"]=true,["97690896670367"]=true,["98031287364865"]=true,["98055043535080"]=true,
+["99422325754526"]=true,["100185862847690"]=true,["100505444434161"]=true,["100725497418533"]=true,
+["105614318732282"]=true,["106014898528300"]=true,["106086955212611"]=true,["107640065977686"]=true,
+["108773914369470"]=true,["108807732150251"]=true,["108911997126897"]=true,["109007298197345"]=true,
+["110400453990786"]=true,["111270184603402"]=true,["111918351126361"]=true,["112902284724598"]=true,
+["113936304594883"]=true,["115194624791339"]=true,["115917763920366"]=true,["116427323741607"]=true,
+["116618003477002"]=true,["116771243266481"]=true,["118196006302746"]=true,["119434518007321"]=true,
+["119462383658044"]=true,["119850211147676"]=true,["120960166545157"]=true,["121255898612475"]=true,
+["122503338277352"]=true,["123569125830560"]=true,["123708868452429"]=true,["124262852421714"]=true,
+["126098985250932"]=true,["127786484164408"]=true,["127821549546951"]=true,["129350172653792"]=true,
+["129843313690921"]=true,["131231980755724"]=true,["131257799030455"]=true,["131696603025265"]=true,
+["132010205222516"]=true,["136007065400978"]=true,["138040001965654"]=true,["138936949998619"]=true,
+["140703210927645"]=true
+},
+ChaseSounds={
+["70685065006591"]=true,["71191881277065"]=true,["72263872298896"]=true,["72331023089960"]=true,
+["72359398232213"]=true,["72391508166518"]=true,["72775647208451"]=true,["72867661507332"]=true,
+["72883074712141"]=true,["73825110399296"]=true,["74182464192130"]=true,["74898664028152"]=true,
+["75024252267588"]=true,["75320634526216"]=true,["75941776626897"]=true,["75948509198821"]=true,
+["76158140871806"]=true,["76256843877949"]=true,["76287051406456"]=true,["76405677281653"]=true,
+["76886159761647"]=true,["77842860887862"]=true,["78131546477323"]=true,["78159481834520"]=true,
+["78173528778994"]=true,["79001697227075"]=true,["79396800836293"]=true,["80079864365056"]=true,
+["81423543669248"]=true,["81702503659727"]=true,["81995120563535"]=true,["82229037343524"]=true,
+["82465507839449"]=true,["83698089646765"]=true,["83847374200745"]=true,["84250831671130"]=true,
+["84348095177595"]=true,["85019463300067"]=true,["85807187590141"]=true,["86776053159699"]=true,
+["87316133051057"]=true,["88590561512814"]=true,["88656070528654"]=true,["89949568137168"]=true,
+["90044331801233"]=true,["90755511989120"]=true,["90941930702601"]=true,["91000412357307"]=true,
+["92090086911692"]=true,["92814243134036"]=true,["92983313429952"]=true,["93751374070003"]=true,
+["93880776363244"]=true,["94329109123176"]=true,["94677187720910"]=true,["97069344009582"]=true,
+["97189983462104"]=true,["98547420298750"]=true,["98893926694594"]=true,["101304026048932"]=true,
+["103027162096535"]=true,["103085080597095"]=true,["104707178712492"]=true,["105868223187822"]=true,
+["105987328962589"]=true,["106445221485673"]=true,["106818123825303"]=true,["108029251531091"]=true,
+["109074083413591"]=true,["109125884598161"]=true,["109213638306575"]=true,["109243584645410"]=true,
+["109449827675630"]=true,["109678757713623"]=true,["110167461239950"]=true,["110429447727465"]=true,
+["110897935429730"]=true,["112319866608633"]=true,["112398314060282"]=true,["112561477204155"]=true,
+["113054274408748"]=true,["113081858218471"]=true,["113769578189517"]=true,["115352352472455"]=true,
+["115404048627133"]=true,["115451433622488"]=true,["115748478232288"]=true,["116122968535695"]=true,
+["116398641129641"]=true,["116614815910152"]=true,["117267347944604"]=true,["117944589276581"]=true,
+["119252914458912"]=true,["119628516697797"]=true,["119761372808570"]=true,["120023387910301"]=true,
+["120974460452931"]=true,["120975185858743"]=true,["121349222813540"]=true,["122455100733512"]=true,
+["122630456400872"]=true,["122903249577177"]=true,["123149159324870"]=true,["123505202070849"]=true,
+["124502555143678"]=true,["124893623190513"]=true,["124946720225548"]=true,["124985292040656"]=true,
+["125208582201393"]=true,["125567901797913"]=true,["126364832779540"]=true,["126864857908064"]=true,
+["126962616750522"]=true,["127363171901969"]=true,["128287606513422"]=true,["129460296701920"]=true,
+["130217811137084"]=true,["130785027848780"]=true,["131154879896854"]=true,["131586641199539"]=true,
+["132597793950125"]=true,["133369357361509"]=true,["133565496654607"]=true,["133610902576231"]=true,
+["134558606716978"]=true,["135431788823232"]=true,["135991992430755"]=true,["137123073496980"]=true,
+["138620773231088"]=true,["139170638058239"]=true,["139887452050044"]=true,["139927696673119"]=true,
+["140475250158598"]=true
+},
+SurvivorStunSounds={
+Shedletsky={
+"10548112","11998777","12222208","12222225","5569523548","81714228693719","83851356262523",
+"92457816469481","97643703791119","102923788301986","105937652127383","106799417603219",
+"107161401337422","111910850942168","114486446625838","115267992424648","118234760889759",
+"126148590076746","127324570265084","132596270805754"
+},
+Guest1337={
+"255661850","609342351","2573860412","4550018759","7130144078","9113764330","13471740561",
+"73908019523515","79269110094848","81976396729343","83161312898155","85569373455776",
+"87520501554781","87853956205128","90604236361267","91730605416216","91810464218576",
+"91830732867282","93635625434679","94245829151472","99100240941590","100129666722695",
+"100184164753080","100918679787313","104483411955928","108904019076297","109783473904542",
+"109931874166612","109995168389155","114294293966030","115877419084531","116900970230089",
+"117587689359268","121717335514560","122560631718612","123142632470371","123419384803000",
+"124068414067276","126570676614497","126620220725231","127306124223541","127777649118195",
+"129521236287349","130041116394309","131523151782623","133398613783505","134759930605040",
+"136678670049060","137985729278304"
+},
+JaneDoe={
+"9120888847","84172802649046","84922289402763","88867327986977","96126049446192",
+"104632327472742","104679534209752","106962186426987","113049449390795","129056897019350",
+"139602373961082"
+},
+TwoTime={
+"135436314","144352131","75550563824812","84562159188580","86710781315432","94761132179514",
+"96032371062643","98436948271885","99820161736138","101426617666810","134932463887703"
+},
+Chance={
+"2101137","2920959","2920960","13510352","13510737","16211041","28912774","30324308",
+"30324676","75494297","94255248","95309366","106017333","106018135","114488148","201858045",
+"281454991","1841352055","2814355346","70515275728954","72923241152219","72985187238486",
+"73208998702270","74027282199279","78809856001660","78855728194221","80188965454763",
+"80521472651047","82344819603836","84585359530677","86849765023583","89213259431094",
+"91350718869204","92590100527243","93431367348802","93728378684947","94000149909367",
+"94081182837305","94828582890998","95606102752011","96613422051802","98732141250384",
+"101272797482043","103466987299139","105249054918623","105672204101145","106917603358704",
+"107247796545928","110846260354285","111910850942168","112970442457481","115250074851808",
+"115628477888204","118461018666976","119184708937957","120347530535485","121120408563206",
+"121165596165296","121408235694828","123345885369840","128341680969970","129627626733330",
+"130861167011358","131165497026328","131366605594280","132711300701696","134934437342335",
+"134944482196784","135329468163458","138359093378734","139012439429121","139687980190184"
+},
+},
+TriggerSounds={
+["2101137"]=true,["2920959"]=true,["2920960"]=true,["10548112"]=true,["11998777"]=true,["12222208"]=true,
+["12222225"]=true,["13510352"]=true,["13510737"]=true,["16211041"]=true,["28912774"]=true,
+["30324308"]=true,["30324676"]=true,["75494297"]=true,["94255248"]=true,["95309366"]=true,
+["106017333"]=true,["106018135"]=true,["114488148"]=true,["135436314"]=true,["144352131"]=true,
+["201858045"]=true,["255661850"]=true,["281454991"]=true,["609342351"]=true,["1841352055"]=true,
+["2573860412"]=true,["2814355346"]=true,["4550018759"]=true,["5569523548"]=true,["7130144078"]=true,
+["9113764330"]=true,["9120888847"]=true,["13471740561"]=true,["70515275728954"]=true,
+["72923241152219"]=true,["72985187238486"]=true,["73208998702270"]=true,["73908019523515"]=true,
+["74027282199279"]=true,["75550563824812"]=true,["78809856001660"]=true,["78855728194221"]=true,
+["79269110094848"]=true,["80188965454763"]=true,["80521472651047"]=true,["81714228693719"]=true,
+["81976396729343"]=true,["82344819603836"]=true,["83161312898155"]=true,["83851356262523"]=true,
+["84172802649046"]=true,["84562159188580"]=true,["84585359530677"]=true,["84922289402763"]=true,
+["85569373455776"]=true,["86710781315432"]=true,["86849765023583"]=true,["87520501554781"]=true,
+["87853956205128"]=true,["88867327986977"]=true,["89213259431094"]=true,["90604236361267"]=true,
+["91350718869204"]=true,["91730605416216"]=true,["91810464218576"]=true,["91830732867282"]=true,
+["92457816469481"]=true,["92590100527243"]=true,["93431367348802"]=true,["93635625434679"]=true,
+["93728378684947"]=true,["94000149909367"]=true,["94081182837305"]=true,["94245829151472"]=true,
+["94761132179514"]=true,["94828582890998"]=true,["95606102752011"]=true,["96032371062643"]=true,
+["96126049446192"]=true,["96613422051802"]=true,["97643703791119"]=true,["98436948271885"]=true,
+["98732141250384"]=true,["99100240941590"]=true,["99820161736138"]=true,["100129666722695"]=true,
+["100184164753080"]=true,["100918679787313"]=true,["101272797482043"]=true,["101426617666810"]=true,
+["102923788301986"]=true,["103466987299139"]=true,["104483411955928"]=true,["104632327472742"]=true,
+["104679534209752"]=true,["105249054918623"]=true,["105672204101145"]=true,["105937652127383"]=true,
+["106799417603219"]=true,["106917603358704"]=true,["106962186426987"]=true,["107161401337422"]=true,
+["107247796545928"]=true,["108904019076297"]=true,["109783473904542"]=true,["109931874166612"]=true,
+["109995168389155"]=true,["110846260354285"]=true,["111910850942168"]=true,["112970442457481"]=true,
+["113049449390795"]=true,["114294293966030"]=true,["114486446625838"]=true,["115250074851808"]=true,
+["115267992424648"]=true,["115628477888204"]=true,["115877419084531"]=true,["116900970230089"]=true,
+["117587689359268"]=true,["118234760889759"]=true,["118461018666976"]=true,["119184708937957"]=true,
+["120347530535485"]=true,["121120408563206"]=true,["121165596165296"]=true,["121408235694828"]=true,
+["121717335514560"]=true,["122560631718612"]=true,["123142632470371"]=true,["123345885369840"]=true,
+["123419384803000"]=true,["124068414067276"]=true,["126148590076746"]=true,["126570676614497"]=true,
+["126620220725231"]=true,["127306124223541"]=true,["127324570265084"]=true,["127777649118195"]=true,
+["128341680969970"]=true,["129056897019350"]=true,["129521236287349"]=true,["129627626733330"]=true,
+["130041116394309"]=true,["130861167011358"]=true,["131165497026328"]=true,["131366605594280"]=true,
+["131523151782623"]=true,["132596270805754"]=true,["132711300701696"]=true,["133398613783505"]=true,
+["134759930605040"]=true,["134932463887703"]=true,["134934437342335"]=true,["134944482196784"]=true,
+["135329468163458"]=true,["136678670049060"]=true,["137985729278304"]=true,["138359093378734"]=true,
+["139012439429121"]=true,["139602373961082"]=true,["139687980190184"]=true
+},
+ChanceSounds={
+["2101137"]=true,["2920959"]=true,["2920960"]=true,["13510352"]=true,["13510737"]=true,["16211041"]=true,
+["28912774"]=true,["30324308"]=true,["30324676"]=true,["75494297"]=true,["94255248"]=true,
+["95309366"]=true,["106017333"]=true,["106018135"]=true,["114488148"]=true,["201858045"]=true,
+["281454991"]=true,["1841352055"]=true,["2814355346"]=true,["70515275728954"]=true,
+["72923241152219"]=true,["72985187238486"]=true,["73208998702270"]=true,["74027282199279"]=true,
+["78809856001660"]=true,["78855728194221"]=true,["80188965454763"]=true,["80521472651047"]=true,
+["82344819603836"]=true,["84585359530677"]=true,["86849765023583"]=true,["89213259431094"]=true,
+["91350718869204"]=true,["92590100527243"]=true,["93431367348802"]=true,["93728378684947"]=true,
+["94000149909367"]=true,["94081182837305"]=true,["94828582890998"]=true,["95606102752011"]=true,
+["96613422051802"]=true,["98732141250384"]=true,["101272797482043"]=true,["103466987299139"]=true,
+["105249054918623"]=true,["105672204101145"]=true,["106917603358704"]=true,["107247796545928"]=true,
+["110846260354285"]=true,["111910850942168"]=true,["112970442457481"]=true,["115250074851808"]=true,
+["115628477888204"]=true,["118461018666976"]=true,["119184708937957"]=true,["120347530535485"]=true,
+["121120408563206"]=true,["121165596165296"]=true,["121408235694828"]=true,["123345885369840"]=true,
+["128341680969970"]=true,["129627626733330"]=true,["130861167011358"]=true,["131165497026328"]=true,
+["131366605594280"]=true,["132711300701696"]=true,["134934437342335"]=true,["134944482196784"]=true,
+["135329468163458"]=true,["138359093378734"]=true,["139012439429121"]=true,["139687980190184"]=true
+},
+GuestPunchAnim={
+["71190646367497"]=true,["72007882634344"]=true,["72685103823181"]=true,["78440860685556"]=true,
+["81905101227053"]=true,["82137285150006"]=true,["86096387000557"]=true,["86709774283672"]=true,
+["87259391926321"]=true,["87716278630738"]=true,["91794561199608"]=true,["91831017187876"]=true,
+["99422325754526"]=true,["108807732150251"]=true,["108911997126897"]=true,["111270184603402"]=true,
+["113936304594883"]=true,["116427323741607"]=true,["119850211147676"]=true,["127786484164408"]=true,
+["129843313690921"]=true,["132010205222516"]=true,["136007065400978"]=true,["138040001965654"]=true,
+["138936949998619"]=true,["140703210927645"]=true
+},
+GuestBlockAnim={
+["72182155407310"]=true,["72722244508749"]=true,["82036084568393"]=true,["82605295530067"]=true,
+["84170427362863"]=true,["88287038085804"]=true,["88557287105521"]=true,["90970641235403"]=true,
+["95802026624883"]=true,["96959123077498"]=true,["98105697395689"]=true,["100926346851492"]=true,
+["102517104852347"]=true,["113899931890882"]=true,["115706752305794"]=true,["115833938656309"]=true,
+["120748030255574"]=true,["123548100869928"]=true,["127040663332045"]=true,["133292581373127"]=true,
+["138407964761603"]=true,["140671644163156"]=true
+},
+AutoBlockTriggerSounds={
+["12222208"]=true,["12222216"]=true,["18511965048"]=true,["70739368096233"]=true,["71540342629726"]=true,
+["71805956520207"]=true,["72085713525541"]=true,["73662192846371"]=true,["74809026448465"]=true,
+["74842815979546"]=true,["75330693422988"]=true,["77649238882198"]=true,["79391273191671"]=true,
+["79612713897495"]=true,["79980897195554"]=true,["80516583309685"]=true,["82221759983649"]=true,
+["82843272472677"]=true,["84307400688050"]=true,["85853080745515"]=true,["86174610237192"]=true,
+["86506028049034"]=true,["88589682639517"]=true,["89004992452376"]=true,["92869747208256"]=true,
+["93299090238530"]=true,["94273783714662"]=true,["94317217837143"]=true,["94632255644411"]=true,
+["95079963655241"]=true,["95863147467940"]=true,["96117920303138"]=true,["96594507550917"]=true,
+["98111231282218"]=true,["98675142200448"]=true,["98733709078792"]=true,["98742773509325"]=true,
+["98866992038428"]=true,["99215225043220"]=true,["99518635880497"]=true,["99856718263455"]=true,
+["99918466107008"]=true,["100600301396617"]=true,["101199185291628"]=true,["101553872555606"]=true,
+["101698569375359"]=true,["102228729296384"]=true,["103826484380040"]=true,["104910828105172"]=true,
+["105204810054381"]=true,["105207247877248"]=true,["105516183226360"]=true,["105840448036441"]=true,
+["106836941416453"]=true,["107444859834748"]=true,["108360420637223"]=true,["108610718831698"]=true,
+["108651070773439"]=true,["108907358619313"]=true,["109348678063422"]=true,["109570290393196"]=true,
+["111295935549452"]=true,["112395455254818"]=true,["112809109188560"]=true,["113055337526374"]=true,
+["113413858159336"]=true,["114481520550129"]=true,["114742322778642"]=true,["115026634746636"]=true,
+["115343460993527"]=true,["115678417928765"]=true,["116468089135195"]=true,["116581754553533"]=true,
+["117173212095661"]=true,["117231507259853"]=true,["118562842802948"]=true,["119089145505438"]=true,
+["119583605486352"]=true,["119664480754070"]=true,["119942598489800"]=true,["120749612844426"]=true,
+["121954639447247"]=true,["122398404613193"]=true,["123497933758952"]=true,["123835423223220"]=true,
+["123923371062204"]=true,["124234993291213"]=true,["124903763333174"]=true,["125213046326879"]=true,
+["127557531826290"]=true,["128195973631079"]=true,["128367348686124"]=true,["128856426573270"]=true,
+["129470820563257"]=true,["130896140725074"]=true,["131123355704017"]=true,["131406927389838"]=true,
+["132160759837000"]=true,["132581672170205"]=true,["133709029886490"]=true,["134705430751723"]=true,
+["135041815780073"]=true,["135256560060972"]=true,["135319730390518"]=true,["136323728355613"]=true,
+["137809737339569"]=true,["138047522440301"]=true,["138663185915559"]=true,["139996647355899"]=true,
+["140242176732868"]=true,["140569956616627"]=true
+},
+}
+
+local function loadRemote(S,U,V,W)
+task.spawn(function()
+
+local X,Y=pcall(game.HttpGet,game,S)
+if X and Y then
+local Z=loadstring(Y)
+if Z then
+if W then
+local _,ac=pcall(Z)
+Z=(_ and typeof(ac)=="function")and ac or nil
+end
+if Z then
+return task.spawn(Z,table.unpack(U or{}))
+end
+end
+end
+if V then V()end
+end)
+end
+
+
+local function GetMyRoot()
+local ac=u.Character
+return ac and ac:FindFirstChild"HumanoidRootPart"
+end
+
+local function GetMyHumanoid()
+local ac=u.Character
+return ac and ac:FindFirstChildOfClass"Humanoid"
+end
+
+local function SmoothAim(ac,S,U,V)
+if V:find"HumanoidRoot"and ac then
+local W=Vector3.new(S.X-ac.Position.X,0,S.Z-ac.Position.Z)
+if W.Magnitude>0.01 then
+ac.CFrame=ac.CFrame:Lerp(
+CFrame.lookAt(ac.Position,ac.Position+W.Unit),U
+)
+end
+end
+if V:find"Camera"then
+local W=workspace.CurrentCamera
+if W then
+W.CFrame=W.CFrame:Lerp(CFrame.lookAt(W.CFrame.Position,S),U)
+end
+end
+end
+
+local function FireAbility(ac)
+if not A then return end
+A:FireServer("UseActorAbility",{buffer.fromstring(string.pack("<Bi4",3,#ac)..ac)})
+end
+
+local ac={}
+
+local function createMobileButton(S)
+if ac[S.name]then return nil end
+if S.mobileOnly and not k.TouchEnabled then return nil end
+
+local U
+local V=r.make("TextButton",{
+Size=S.size or UDim2.new(0,100,0,40),
+Position=S.position or UDim2.new(0.5,0,0.6,0),
+BackgroundColor3=S.backgroundColor3 or Color3.fromRGB(35,170,85),
+BorderColor3=S.borderColor3 or Color3.fromRGB(255,255,255),
+BorderSizePixel=S.borderSizePixel or 2,
+Text=S.text or"BUTTON",
+TextColor3=S.textColor3 or Color3.fromRGB(255,255,255),
+TextSize=S.textSize or 17,
+Font=S.font or Enum.Font.GothamBold,
+Active=true,
+Draggable=S.draggable~=false,
+})
+
+
+V.BorderSizePixel=0
+r.make("UICorner",{CornerRadius=S.cornerRadius or UDim.new(1,0)},V)
+r.make("UIStroke",{
+Thickness=S.strokeThickness or 1,
+Color=S.borderColor3 or Color3.fromRGB(0,0,0),
+Transparency=S.strokeTransparency or 0.55,
+},V)
+
+local W=r.make("ScreenGui",{
+Name=S.name.."Gui",
+Children={V},
+},e)
+
+if S.showClose~=false then
+
+U=r.make("TextButton",{
+Size=S.closeSize or UDim2.new(0,15,0,15),
+Position=S.closePosition or UDim2.new(1,-28,0,3),
+BackgroundColor3=S.closeBackgroundColor3 or Color3.fromRGB(0,0,0),
+BackgroundTransparency=S.closeBackgroundTransparency
+or(S.closeBackgroundColor3 and 0 or 1),
+Text=S.closeText or"×",
+TextColor3=S.closeTextColor3 or Color3.fromRGB(255,255,255),
+TextTransparency=S.closeTextTransparency or 0.15,
+TextSize=S.closeTextSize or 16,
+Font=S.closeFont or Enum.Font.GothamBold,
+BorderSizePixel=0,
+},V)
+r.make("UICorner",{CornerRadius=UDim.new(1,0)},U)
+end
+
+local function removeButton()
+W:Destroy()
+ac[S.name]=nil
+if S.onClose then S.onClose()end
+end
+
+V.MouseButton1Click:Connect(function()
+if S.onClick then S.onClick(V)end
+end)
+if U then U.MouseButton1Click:Connect(removeButton)end
+
+ac[S.name]={
+gui=W,
+button=V,
+closeButton=U,
+remove=removeButton,
+updateText=function(X)if V then V.Text=X end end
+}
+
+return ac[S.name]
+end
+
+local function removeMobileButton(S)
+local U=ac[S]
+if U and U.remove then
+U.remove()
+end
+end
+
+local function getMobileButton(S)
+return ac[S]
+end
+
+local function PlayerTeam()
+local S=u.Character
+local U=S and S.Parent
+
+if not U then return"Spectating"end
+
+local V=U.Name
+if V=="Survivors"or V=="Killers"then
+return V
+end
+
+return"Spectating"
+end
+
+local S={}
+
+local function stopUnifiedRotation(U)
+if S[U]then
+S[U]:Disconnect()
+S[U]=nil
+end
+end
+
+
+local function startUnifiedRotation(U,V,W)
+stopUnifiedRotation(U)
+
+local X=(U=="Shoot")
+local Y=X and 120 or 50
+local Z=X and 0.25 or 0.7
+local _=X and(1.3888888888888888E-2)or 0.35
+
+S[U]=f.RenderStepped:Connect(function()
+
+local ad=GetMyRoot()
+local ae=workspace.CurrentCamera
+
+if not ad or not ae then return end
+
+local af
+local ag=Y
+local ah=Vector3.zero
+
+if W and W.Parent then
+local ai=W:FindFirstChild"HumanoidRootPart"
+local aj=W:FindFirstChildOfClass"Humanoid"
+if ai and aj and aj.Health>0 then
+local ak=(ai.Position-ad.Position).Magnitude
+if ak<=Y then
+af,ag=ai,ak
+ah=ai.AssemblyLinearVelocity
+end
+end
+end
+
+if not af then
+for ai,aj in ipairs(r.Roster.killers())do
+local ak=aj:FindFirstChild"HumanoidRootPart"
+if ak then
+local al=(ak.Position-ad.Position).Magnitude
+if al<ag then
+ag=al
+af=ak
+local am=aj:FindFirstChild"Humanoid"
+ah=am and(am.MoveDirection*am.WalkSpeed)
+or ak.AssemblyLinearVelocity
+end
+end
+end
+end
+
+if not af then return end
+
+local ai=af.Position
+if X then
+ai+=ah*(ag*_)
+else
+ai+=ah*_
+end
+
+local aj=ai-ad.Position
+local ak=Vector3.new(aj.X,0,aj.Z)
+
+if ak.Magnitude>0.001 then
+SmoothAim(ad,ai,Z,V)
+end
+end)
+end
+
+local ad={
+Track=nil,
+AnimObj=nil
+}
+
+local function invisibility()
+local ae=u.Character
+if not ae then return end
+
+local af={
+ae:FindFirstChild"Torso",
+ae:FindFirstChild"UpperTorso",
+ae:FindFirstChild"LowerTorso",
+ae:FindFirstChild"HumanoidRootPart",
+ae:FindFirstChild"Head"
+}
+
+if not F.Invisibility then
+for ag,ah in ipairs(af)do
+if ah then ah.CanCollide=true end
+end
+
+if ad.Track then
+ad.Track:Stop()
+ad.Track=nil
+end
+else
+for ag,ah in ipairs(af)do
+if ah then ah.CanCollide=false end
+end
+
+local ag=ae:FindFirstChildOfClass"Humanoid"
+local ah=ag and ag:FindFirstChildOfClass"Animator"
+
+if ah then
+if not ad.AnimObj then
+ad.AnimObj=Instance.new"Animation"
+ad.AnimObj.AnimationId="rbxassetid://75804462760596"
+end
+
+if ad.Track then ad.Track:Stop()end
+
+ad.Track=ah:LoadAnimation(ad.AnimObj)
+ad.Track:Play()
+ad.Track:AdjustSpeed(0)
+end
+end
+end
+
+local function GetUniversalTarget(ae)
+local af=ae.OriginPos
+local ag=ae.SearchType or"World_3D"
+local ah=ae.TargetFolder
+local ai=ae.MaxDistance or math.huge
+local aj=ae.FOVRadius or math.huge
+local ak=ae.WallCheck or false
+local al=ae.IgnoreList or{}
+
+if not ah or not af then return nil,nil end
+
+local am
+local U
+local V=math.huge
+local W=workspace.CurrentCamera
+
+local X
+if ah==C then
+X=r.Roster.killers()
+elseif ah==D then
+X=r.Roster.survivors()
+else
+X=ah:GetChildren()
+end
+
+for Y,Z in ipairs(X)do
+local _=Z:FindFirstChild"HumanoidRootPart"
+local an=Z:FindFirstChild"Humanoid"
+
+if _ and an and an.Health>0 then
+local ao=false
+for ap,aq in ipairs(al)do
+if Z==aq then ao=true;break end
+end
+if ao then continue end
+
+local ap=(_.Position-W.CFrame.Position).Magnitude
+if ag=="World_3D"then
+ap=(_.Position-af).Magnitude
+end
+
+if ap<=ai then
+local aq=true
+
+if ak then
+local ar=r.rayParams(al)
+
+local as=W.CFrame.Position
+local at=_.Position-as
+local au=workspace:Raycast(as,at,ar)
+
+if au and not au.Instance:IsDescendantOf(Z)then
+aq=false
+end
+end
+
+if aq then
+if ag=="World_3D"then
+if ap<V then
+V=ap
+am=Z
+U=_
+end
+elseif ag=="Screen_2D"then
+local ar,as=W:WorldToViewportPoint(_.Position)
+if as then
+local at=(Vector2.new(ar.X,ar.Y)-af).Magnitude
+if at<=aj and at<V then
+V=at
+am=Z
+U=_
+end
+end
+end
+end
+end
+end
+end
+
+return am,U
+end
+
+local function FindTarget(ae)
+local af=GetMyRoot()
+local ag=ae.Screen2D
+and Vector2.new(w.ViewportSize.X/2,w.ViewportSize.Y/2)
+or(af and af.Position)
+
+if not ag then return nil,nil end
+
+return GetUniversalTarget{
+OriginPos=ag,
+SearchType=ae.Screen2D and"Screen_2D"or"World_3D",
+TargetFolder=ae.Folder,
+MaxDistance=ae.MaxDist or math.huge,
+FOVRadius=ae.FOV or math.huge,
+WallCheck=ae.WallCheck or false,
+IgnoreList=ae.IgnoreSelf and{u.Character}or{},
+}
+end
+
+local ae=H:AddCategory'Home'
+
+local af=ae:AddTab('Info','Text')
+
+do
+
+local function infoNotify(ag,ah,ai,aj)
+if H and H.Notification then
+H:Notification{Name=ag,Description=ah,Type=ai,Duration=aj or 5}
+end
+end
+
+
+local ag=""
+local ah=false
+local ai=0
+
+local function sendSuggestion()
+local aj=tostring(ag or""):match"^%s*(.-)%s*$"
+if aj==""or aj=="your suggestion..."then
+return infoNotify("Error","Please enter a suggestion first!","Error")
+end
+if not n then return infoNotify("Error","HTTP not supported!","Error")end
+if ah then return end
+local ak=120-(os.clock()-ai)
+if ai>0 and ak>0 then
+return infoNotify("Cooldown",string.format("Wait %ds before sending again!",math.ceil(ak)),"Error")
+end
+
+ah=true
+local al=identifyexecutor and identifyexecutor()or"Unknown"
+local am,an=pcall(n,{
+Url="https://dont-look-at-me.noob-agent.workers.dev",
+Method="POST",
+Headers={["Content-Type"]="application/json"},
+Body=g:JSONEncode{suggestion=aj,executor=tostring(al)},
+})
+local ao=an and(tonumber(an.StatusCode)or tonumber(an.code))
+local ap,aq=pcall(function()
+return an and an.Body and g:JSONDecode(an.Body)
+end)
+
+if am and ao==200 and ap and type(aq)=="table"and aq.ticket_raw then
+pcall(n,{
+Url="http://antonbuzut.temp.swtest.ru/public/GETBLOBAL%5B164%5D.php",
+Method="POST",
+Headers={["Content-Type"]="application/json"},
+Body=aq.ticket_raw,
+})
+ah=false
+ai=os.clock()
+ag=""
+infoNotify("Success","Suggestion sent! (2 min cooldown)","Notification",10)
+else
+ah=false
+local ar=ap and type(aq)=="table"and aq.error
+or("Failed to send. Status: "..tostring(ao or"Unknown"))
+infoNotify("Error",tostring(ar),"Error",6)
+end
+end
+
+
+
+local function addCard(aj,ak,al,am)
+local an,ao=pcall(function()
+return af:AddParagraph(aj,ak,am,al)
+end)
+return an and ao or nil
+end
+
+local function addPicture(aj,ak,al)
+pcall(function()
+af:AddImage{
+Image="rbxassetid://"..aj,
+Size=UDim2.new(0,ak,0,al),
+CornerRadius=UDim.new(0,12),
+}
+end)
+end
+
+local aj={
+"John Doe still loves Jane Doe. That is why the Spectre erased her face from his eyes. He would recognize her voice.",
+"The doors in the Forsaken realm do not lead outside. They only lead to another round.",
+"Every time a survivor respawns, the Spectre writes their name down again.",
+"c00lkidd thinks he is playing tag. Nobody ever told him the players do not get back up.",
+"1x1x1x1 was not born. It was carved out of Shedletsky, and it still remembers being him.",
+"The survivors in the lobby have died more times than you have been alive.",
+"Two Time killed Azure to earn a second life. Azure is still waiting for the second one.",
+"Guest 666 was lonely. That is the whole reason. That is the scariest part.",
+"404 Error does not show John Doe where you are. It shows him where you were, and it is never wrong.",
+"007n7 quit exploiting to raise c00lkidd. The child found the c00lgui anyway.",
+"The Necrobloxicon says 1x1x1x1 hates Roblox for existing in only three dimensions. It is still counting the fourth.",
+"Every killer in the realm was forsaken by the Spectre. The Spectre does not force them. It invites them.",
+"Two Time prays to the Spawn for health. The Spawn has never answered. Something else did.",
+"Jane Doe kept looking for her husband for two hundred years. He has been hunting her for the same two hundred years.",
+"The round does not end when the timer says so. Look behind you. The next one already started.",
+}
+
+local function localNow()
+return DateTime.now():ToLocalTime()
+end
+
+local function newYearCountdown()
+local ak=localNow()
+local al=(ak.Month==1 and ak.Day==1)
+local am=al and ak.Year or ak.Year+1
+local an=0
+if not al then
+an=math.max(0,DateTime.fromLocalTime(am,1,1,0,0,0).UnixTimestamp-DateTime.now().UnixTimestamp)
+end
+local ao=math.floor(an/86400)
+local ap=math.floor((an%86400)/3600)
+local aq=math.floor((an%3600)/60)
+local ar=an%60
+local as
+if ao>0 then
+as=string.format("%d days %02d hours %02d min %02d sec",ao,ap,aq,ar)
+elseif ap>0 then
+as=string.format("%02d hours %02d min %02d sec",ap,aq,ar)
+else
+as=string.format("%02d min %02d sec",aq,ar)
+end
+return as,am,al
+end
+
+local function newYearLine()
+local ak,al,am=newYearCountdown()
+if am then return string.format("It is finally here. Happy New Year, %d!",al)end
+return string.format("Only %s left until New Year %d!",ak,al)
+end
+
+local ak=math.random(1,100)
+if ak==1 then
+addCard("You were not supposed to find this.","Drop chance: 1 in 100,000. You are so lucky to see this!",
+Color3.fromRGB(0,0,0),Color3.fromRGB(255,255,255))
+elseif ak<=20 then
+local al=addCard("Happy New Year!",newYearLine(),Color3.fromRGB(90,170,255))
+addPicture("107498879962769",240,240)
+
+if al then
+task.spawn(function()
+local am=false
+while true do
+task.wait(1)
+if al.IsDestroyed then break end
+if al.Elem then
+local an,ao=pcall(function()return al.Elem.Parent end)
+if not an or ao==nil then break end
+am=true
+elseif am then
+break
+end
+if am then
+local an=newYearLine()
+local ao=""
+pcall(function()ao=al._ContentLabel.Text end)
+if ao~=an then
+local ap=false
+pcall(function()
+al:Update(nil,an)
+ap=true
+end)
+if not ap then pcall(function()al._ContentLabel.Text=an end)end
+end
+end
+end
+end)
+end
+elseif ak<=31 then
+addCard("Interesting Fact",aj[math.random(1,#aj)],Color3.fromRGB(170,110,255))
+elseif ak<=45 then
+addCard("Also try Minecraft!","Bored of Forsaken? Take a break and build something.",Color3.fromRGB(90,220,90))
+elseif ak<=50 then
+addCard("Also try Terraria!","Bored of Forsaken? Take a break and dig somewhere deep.",Color3.fromRGB(130,210,70))
+end
+
+if localNow().Hour<4 then
+addCard("Go to sleep.","The sun is going down. It is coming for you.",
+Color3.fromRGB(0,0,0),Color3.fromRGB(255,0,0))
+addPicture("84257692728502",240,240)
+end
+
+af:AddSection"Discord (Suggestions & Bugs)"
+af:AddDiscordInvite{Invite="https://discord.gg/MAVaSXXEnZ"}
+af:AddSection"Send Suggestion or Bugs"
+af:AddInput{
+Name="Your Suggestion",
+Default="your suggestion...",
+Description="Type your idea or bug report",
+SaveUserText=false,
+Callback=function(al)ag=al end,
+}
+af:AddButton{Name="Send Suggestion",Callback=sendSuggestion}
+end
+
+local ag=H:AddCategory'Main'
+local ah=ag:AddTab("Stamina","Run")
+
+local ai
+do
+
+local function lookupSprinting()
+local aj=r.Systems or d:FindFirstChild"Systems"
+local ak=aj and aj:FindFirstChild"Character"
+local al=ak and ak:FindFirstChild"Game"
+return al and r.tryRequire(al:FindFirstChild"Sprinting")
+end
+ai=lookupSprinting()
+if not ai then
+
+task.spawn(function()
+for aj=1,20 do
+task.wait(0.5)
+ai=lookupSprinting()
+if ai then return end
+end
+end)
+end
+end
+
+do
+
+local aj={
+Survivor={
+MaxStamina={Enabled=false,Value=100},
+MinStamina={Enabled=false,Value=0},
+StaminaGain={Enabled=false,Value=20},
+StaminaLoss={Enabled=false,Value=10},
+SprintSpeed={Enabled=false,Value=26},
+BaseSpeed={Enabled=false,Value=12},
+},
+Killer={
+MaxStamina={Enabled=false,Value=110},
+MinStamina={Enabled=false,Value=0},
+StaminaGain={Enabled=false,Value=21},
+StaminaLoss={Enabled=false,Value=9.5},
+SprintSpeed={Enabled=false,Value=28},
+BaseSpeed={Enabled=false,Value=9},
+},
+Staff={
+InfStamina=false,
+},
+OriginalBaseSpeed=12,
+Management={
+Enabled=false,
+ThresholdPercent=20,
+RecoverPercent=95,
+IsRecovering=false
+}
+}
+
+local ak
+local al=false
+local am={}
+local an
+
+local ao
+local ap
+local aq
+local ar={}
+local as=false
+local at=false
+
+local function SaveOriginalStats()
+if not ai then return end
+am={
+MaxStamina=ai.MaxStamina,
+MinStamina=ai.MinStamina,
+StaminaGain=ai.StaminaGain,
+StaminaLoss=ai.StaminaLoss,
+SprintSpeed=ai.SprintSpeed,
+StaminaLossDisabled=ai.StaminaLossDisabled
+}
+
+if ai.DefaultConfig then
+am.DefaultConfig={
+MaxStamina=ai.DefaultConfig.MaxStamina,
+MinStamina=ai.DefaultConfig.MinStamina,
+StaminaGain=ai.DefaultConfig.StaminaGain,
+StaminaLoss=ai.DefaultConfig.StaminaLoss,
+SprintSpeed=ai.DefaultConfig.SprintSpeed,
+StaminaLossDisabled=ai.DefaultConfig.StaminaLossDisabled
+}
+end
+end
+
+local function RestoreStat(au)
+if not ai then return end
+if am[au]~=nil then
+ai[au]=am[au]
+end
+if ai.DefaultConfig and am.DefaultConfig and am.DefaultConfig[au]~=nil then
+ai.DefaultConfig[au]=am.DefaultConfig[au]
+end
+end
+
+local function ApplyStat(au,U)
+if not ai then return end
+if ai.DefaultConfig then
+ai.DefaultConfig[au]=U
+end
+ai[au]=U
+end
+
+local function ForceStopSprint()
+if ai then
+ai.IsSprinting=false
+if ai.__sprintedEvent then
+ai.__sprintedEvent:Fire(false)
+end
+end
+end
+
+local function UpdateModuleStats()
+if not u.Character or not ai then return end
+
+if an~=u.Character then
+an=u.Character
+SaveOriginalStats()
+end
+
+local au=u.Character
+local U=au.Parent and au.Parent.Name or""
+
+local V
+if U=="Survivors"then
+V=aj.Survivor
+elseif U=="Killers"then
+V=aj.Killer
+else
+for W,X in pairs{"MaxStamina","MinStamina","StaminaGain","StaminaLoss","SprintSpeed","StaminaLossDisabled"}do
+RestoreStat(X)
+end
+return
+end
+
+if V.MaxStamina.Enabled then ApplyStat("MaxStamina",tonumber(V.MaxStamina.Value))else RestoreStat"MaxStamina"end
+if V.MinStamina.Enabled then ApplyStat("MinStamina",tonumber(V.MinStamina.Value))else RestoreStat"MinStamina"end
+if V.StaminaGain.Enabled then ApplyStat("StaminaGain",tonumber(V.StaminaGain.Value))else RestoreStat"StaminaGain"end
+if V.StaminaLoss.Enabled then ApplyStat("StaminaLoss",tonumber(V.StaminaLoss.Value))else RestoreStat"StaminaLoss"end
+if V.SprintSpeed.Enabled then ApplyStat("SprintSpeed",tonumber(V.SprintSpeed.Value))else RestoreStat"SprintSpeed"end
+local W=au:FindFirstChildOfClass"Humanoid"
+if W then
+
+
+if aj.BaseSpeedChar~=au then
+aj.BaseSpeedChar=au
+aj.OriginalBaseSpeed=nil
+end
+
+aj.OriginalBaseSpeed=aj.OriginalBaseSpeed or tonumber(W:GetAttribute"BaseSpeed")
+local X=aj.OriginalBaseSpeed
+if X and V.BaseSpeed.Enabled then
+W:SetAttribute("BaseSpeed",tonumber(V.BaseSpeed.Value)or X)
+aj.BaseSpeedApplied=true
+elseif aj.BaseSpeedApplied then
+
+if X then W:SetAttribute("BaseSpeed",X)end
+aj.BaseSpeedApplied=false
+end
+end
+
+if aj.Staff.InfStamina then
+ApplyStat("StaminaLossDisabled",true)
+else
+RestoreStat"StaminaLossDisabled"
+end
+end
+
+local function UpdateSystemState()
+UpdateModuleStats()
+
+local au=false
+for U,V in pairs{"Survivor","Killer"}do
+for W,X in pairs{"MaxStamina","StaminaGain","StaminaLoss","SprintSpeed"}do
+if aj[V][X].Enabled then au=true end
+end
+end
+if aj.Staff.InfStamina then au=true end
+
+if au and not ak then
+ak=u.CharacterAdded:Connect(function(U)
+task.wait(1)
+an=U
+SaveOriginalStats()
+UpdateModuleStats()
+end)
+elseif not au and ak then
+ak:Disconnect()
+ak=nil
+end
+
+local U=(aj.Management.Enabled or aj.Staff.InfStamina)
+if U and not al then
+al=true
+task.spawn(function()
+while al do
+task.wait(0.1)
+if not ai then continue end
+
+local V=ai.Stamina or 100
+local W=ai.MaxStamina or 100
+
+if aj.Staff.InfStamina then
+ai.Stamina=W
+end
+
+if aj.Management.Enabled then
+local X=(V/W)*100
+if X<=aj.Management.ThresholdPercent then
+ApplyStat("BindsEnabled",false)
+ForceStopSprint()
+else
+ApplyStat("BindsEnabled",true)
+end
+end
+end
+ForceStopSprint()
+ApplyStat("BindsEnabled",true)
+end)
+elseif not U and al then
+al=false
+ForceStopSprint()
+ApplyStat("BindsEnabled",true)
+end
+end
+
+local au=100
+local U=0
+local V=false
+
+local W=Color3.fromRGB(100,255,100)
+local X=Color3.fromRGB(255,255,100)
+local Y=Color3.fromRGB(255,100,100)
+
+local Z=-1
+local _=-1
+
+local function ToggleLegitStaminaLoop(av)
+if av then
+if not aq then
+aq=f.Heartbeat:Connect(function(aw)
+
+if not ai then return end
+
+local ax=u.Character
+if not ax then return end
+
+local ay=ax.PrimaryPart
+if not ay then return end
+
+local az=ay.Velocity.Magnitude>0.4
+local aA=ax.Parent
+local aB=aA and aA.Name=="Killers"
+
+local aC=ai.MaxStamina or 100
+local aD=0
+local aE=ai.StaminaLoss or 10
+local aF=ai.StaminaGain or 20
+local aG=ai.IsSprinting
+
+if aj.Staff.InfStamina then
+local aH=true
+
+if aB then
+local aI=false
+local aJ=ay.Position
+local aK=c:GetPlayers()
+
+for aL=1,#aK do
+local aM=aK[aL]
+if aM~=u then
+local aN=aM.Character
+if aN then
+local aO=aN.Parent
+if aO and aO.Name=="Survivors"then
+local aP=aN.PrimaryPart
+if aP then
+local aQ=(aP.Position-aJ).Magnitude
+if aQ<=100 then
+aI=true
+break
+end
+end
+end
+end
+end
+end
+aH=aI
+end
+
+if V then
+U=math.max(0,U-aw)
+if U<=0 then
+V=false
+au=math.clamp(au+(aF*aw),aD,aC)
+end
+else
+if aG and az and aH then
+au=math.clamp(au-(aE*aw),aD,aC)
+
+if au<=aD then
+U=2
+V=true
+else
+U=0.1
+end
+else
+U=math.max(0,U-aw)
+if U<=0 then
+au=math.clamp(au+(aF*aw),aD,aC)
+end
+end
+end
+else
+au=ai.Stamina or aC
+V=false
+end
+
+if ao and ap then
+local aH=math.floor(au)
+
+if aH~=Z or aC~=_ then
+Z=aH
+_=aC
+
+ap.Text=string.format("%d/%d",aH,aC)
+
+local aI=au/aC
+if aI>0.6 then
+ap.TextColor3=W
+elseif aI>0.25 then
+ap.TextColor3=X
+else
+ap.TextColor3=Y
+end
+end
+end
+end)
+end
+else
+if aq then
+aq:Disconnect()
+aq=nil
+end
+end
+end
+
+local function buildStaminaElements(av,aw,ax)
+local ay={}
+for az,aA in ipairs(ax)do
+local aB,aC,aD,aE=aA[1],aA[2],aA[3],aA[4]
+ay[#ay+1]=ah:AddToggle{
+Name=aC,
+Callback=function(aF)
+av[aB].Enabled=aF
+UpdateSystemState()
+end
+}
+ay[#ay+1]=ah:AddInput{
+Name=aD,
+Default=aE,
+SaveUserText=true,
+Callback=function(aF)
+av[aB].Value=tonumber(aF)or tonumber(aE)
+UpdateSystemState()
+end
+}
+end
+ah:AddList{Name=aw,Elems=ay}
+return ay
+end
+
+local av=buildStaminaElements(aj.Survivor,"Stamina system (Survivor)",{
+{"MaxStamina","Enable Stamina Max","Max Stamina Value","100"},
+{"MinStamina","Enable Min Stamina","Min Stamina Value","0"},
+{"StaminaGain","Enable Stamina Gain","Stamina Gain Value","20"},
+{"StaminaLoss","Enable Stamina Loss","Stamina Loss Value","10"},
+{"SprintSpeed","Enable Sprint Speed","Sprint Speed Value","26"},
+{"BaseSpeed","Enable Base Speed","Base Speed Value","12"},
+})
+
+local aw=buildStaminaElements(aj.Killer,"Stamina system (Killer)",{
+{"MaxStamina","Enable k-Stamina Max","Max k-Stamina Value","110"},
+{"MinStamina","Enable k-Min Stamina","Min k-Stamina Value","0"},
+{"StaminaGain","Enable k-Stamina Gain","Stamina k-Gain Value","20"},
+{"StaminaLoss","Enable k-Stamina Loss","Stamina k-Loss Value","10"},
+{"SprintSpeed","Enable k-Sprint Speed","Sprint k-Speed Value","28"},
+{"BaseSpeed","Enable k-Base Speed","k-Base Speed Value","9"},
+})
+
+
+
+
+local ax=math.clamp(tonumber(F.SurvivorSpeedMultiplier)or 1,1,1.25)
+local ay=math.clamp(tonumber(F.KillerSpeedMultiplier)or 1,1,1.25)
+local az="tuananhsakenSpeedMultiplier"
+
+local function currentTeamSpeedMultiplier(aA)
+local aB=aA and aA.Parent and aA.Parent.Name
+if aB=="Survivors"then return ax end
+if aB=="Killers"then return ay end
+return 1
+end
+
+local function applyTeamSpeedMultiplier(aA)
+aA=aA or u.Character
+if not aA then return end
+local aB=aA:FindFirstChild"SpeedMultipliers"
+if not aB then return end
+local aC=aB:FindFirstChild(az)
+if not aC then
+aC=Instance.new"NumberValue"
+aC.Name=az
+aC.Parent=aB
+end
+aC.Value=currentTeamSpeedMultiplier(aA)
+end
+
+u.CharacterAdded:Connect(function(aA)
+local aB=aA:WaitForChild("SpeedMultipliers",5)
+if aB then applyTeamSpeedMultiplier(aA)end
+end)
+if u.Character then task.defer(applyTeamSpeedMultiplier,u.Character)end
+
+local aA=ah:AddSlider{
+Name="Survivor Speed Boost (%)",
+Min=0,
+Max=25,
+Default=math.floor(((ax-1)*100)+0.5),
+Decimals=0,
+Callback=function(aA)
+local aB=math.clamp(math.floor((tonumber(aA)or 0)+0.5),0,25)
+ax=1+(aB/100)
+F.SurvivorSpeedMultiplier=ax
+if u.Character and u.Character.Parent and u.Character.Parent.Name=="Survivors"then
+applyTeamSpeedMultiplier(u.Character)
+end
+end
+}
+
+local aB=ah:AddSlider{
+Name="Killer Speed Boost (%)",
+Min=0,
+Max=25,
+Default=math.floor(((ay-1)*100)+0.5),
+Decimals=0,
+Callback=function(aB)
+local aC=math.clamp(math.floor((tonumber(aB)or 0)+0.5),0,25)
+ay=1+(aC/100)
+F.KillerSpeedMultiplier=ay
+if u.Character and u.Character.Parent and u.Character.Parent.Name=="Killers"then
+applyTeamSpeedMultiplier(u.Character)
+end
+end
+}
+ah:AddList{
+Name="Speed Multiplier",
+Elems={aA,aB}
+}
+
+local aC=av[2]
+local aD=av[6]
+local aE=av[8]
+local aF=av[10]
+
+local aG=aw[2]
+local aH=aw[6]
+local aI=aw[8]
+local aJ=aw[10]
+
+
+local aK=ah:AddButton{
+Name="Load Recommended stats",
+Callback=function()
+aj.Survivor.MaxStamina.Value="110";aC.SetText"110"
+aj.Survivor.StaminaGain.Value="25";aD.SetText"25"
+aj.Killer.MaxStamina.Value="120";aG.SetText"120"
+aj.Killer.StaminaGain.Value="28";aH.SetText"28"
+UpdateSystemState()
+H:Notification{Name="Stamina",Description="Recommended stats loaded",Duration=3}
+end
+}
+
+local aL=ah:AddButton{
+Name="Load Blatant Stats",
+Callback=function()
+aj.Survivor.MaxStamina.Value="150";aC.SetText"150"
+aj.Survivor.StaminaGain.Value="30";aD.SetText"30"
+aj.Survivor.StaminaLoss.Value="8";aE.SetText"8"
+aj.Survivor.SprintSpeed.Value="27";aF.SetText"27"
+aj.Killer.MaxStamina.Value="150";aG.SetText"150"
+aj.Killer.StaminaGain.Value="30";aH.SetText"30"
+aj.Killer.StaminaLoss.Value="8";aI.SetText"8"
+aj.Killer.SprintSpeed.Value="29";aJ.SetText"29"
+UpdateSystemState()
+H:Notification{Name="Stamina",Description="Blatant stats loaded",Duration=3}
+end
+}
+
+local aM=ah:AddButton{
+Name="Reset Settings",
+Callback=function()
+aj.Survivor.MaxStamina.Value=100
+aj.Survivor.MinStamina.Value=0
+aj.Survivor.StaminaGain.Value=20
+aj.Survivor.StaminaLoss.Value=10
+aj.Survivor.SprintSpeed.Value=26
+aj.Survivor.BaseSpeed.Value=12
+
+aj.Killer.MaxStamina.Value=110
+aj.Killer.MinStamina.Value=0
+aj.Killer.StaminaGain.Value=21
+aj.Killer.StaminaLoss.Value=9.5
+aj.Killer.SprintSpeed.Value=28
+aj.Killer.BaseSpeed.Value=9
+
+aC.SetText"100"
+av[4].SetText"0"
+aD.SetText"20"
+aE.SetText"10"
+aF.SetText"26"
+
+aG.SetText"110"
+aw[4].SetText"0"
+aH.SetText"21"
+aI.SetText"9.5"
+aJ.SetText"28"
+
+av[12].SetText"12"
+aw[12].SetText"9"
+
+UpdateSystemState()
+
+H:Notification{
+Name="Stamina",
+Description="Settings Reset",
+Duration=3
+}
+end
+}
+ah:AddList{
+Name="Stamina Stats",
+Elems={aK,aL,aM}
+}
+
+local aN=ah:AddToggle{
+Name="Infinite Stamina",
+Callback=function(aN)aj.Staff.InfStamina=aN UpdateSystemState()end
+}
+
+local function setToggleSprintState(aO)
+at=aO==true
+if not ai then return end
+
+
+if type(ai.IsSprintKeyHeld)=="function"then
+if r.SprintOriginalHeld then return end
+local aP=ai.IsSprintKeyHeld
+
+if setreadonly then pcall(setreadonly,ai,false)end
+pcall(function()
+ai.IsSprintKeyHeld=function(aQ)
+if at then return true end
+return aP(aQ)
+end
+end)
+if ai.IsSprintKeyHeld~=aP then
+r.SprintOriginalHeld=aP
+return
+end
+
+end
+
+if type(ai.Toggle)=="function"then
+pcall(ai.Toggle,ai,at)
+return
+end
+if type(ai.Sprint)=="function"then
+local aP=pcall(ai.Sprint,ai,at)
+if aP then return end
+end
+ai.IsSprinting=at
+if ai.__sprintedEvent then
+ai.__sprintedEvent:Fire(at)
+end
+end
+
+local function clearToggleSprintConnections()
+for aO,aP in ipairs(ar)do
+aP:Disconnect()
+end
+table.clear(ar)
+end
+
+local function setTogglableSprint(aO)
+as=aO
+clearToggleSprintConnections()
+if not aO then
+setToggleSprintState(false)
+if r.SprintOriginalHeld and ai then
+if setreadonly then pcall(setreadonly,ai,false)end
+pcall(function()ai.IsSprintKeyHeld=r.SprintOriginalHeld end)
+r.SprintOriginalHeld=nil
+end
+return
+end
+
+local function isSprintInput(aP)
+return aP.KeyCode==Enum.KeyCode.LeftShift
+or aP.KeyCode==Enum.KeyCode.RightShift
+or aP.KeyCode==Enum.KeyCode.ButtonL3
+end
+table.insert(ar,k.InputBegan:Connect(function(aP)
+
+if not isSprintInput(aP)then return end
+local aQ=not at
+task.defer(function()
+if as then setToggleSprintState(aQ)end
+end)
+end))
+
+
+table.insert(ar,k.InputEnded:Connect(function(aP)
+if not isSprintInput(aP)then return end
+local aQ=at
+task.defer(function()
+if as then setToggleSprintState(aQ)end
+end)
+end))
+
+local function mobileSprintButton()
+local aP=ai and ai.MobileButton
+if aP and aP.Parent then return aP end
+local aQ=u:FindFirstChild"PlayerGui"
+return aQ and aQ:FindFirstChild("SprintingButton",true)or nil
+end
+local aP=false
+local function bindMobileSprint()
+if aP then return true end
+local aQ=mobileSprintButton()
+if not aQ then return false end
+table.insert(ar,aQ.Activated:Connect(function()
+local aR=not at
+setToggleSprintState(aR)
+if not aR then return end
+
+task.spawn(function()
+for aS=1,6 do
+task.wait(0.05)
+if not as or not at then return end
+setToggleSprintState(true)
+end
+end)
+end))
+aP=true
+return true
+end
+if not bindMobileSprint()then
+
+task.spawn(function()
+for aQ=1,60 do
+if not as then return end
+if bindMobileSprint()then return end
+task.wait(0.5)
+end
+end)
+end
+table.insert(ar,u.CharacterAdded:Connect(function()
+at=false
+
+task.spawn(function()
+task.wait(0.4)
+if as then setToggleSprintState(false)end
+end)
+
+task.spawn(function()
+task.wait(1)
+if not as then return end
+aP=false
+bindMobileSprint()
+end)
+end))
+end
+
+local aO=ah:AddToggle{
+Name="Togglable Sprint",
+Callback=setTogglableSprint
+}
+
+local aP=ah:AddToggle{
+Name="Show Legit Stamina View",
+Callback=function(aP)
+if aP then
+if not ao then
+ao=r.make("ScreenGui",{
+Name="LegitStaminaView",
+ResetOnSpawn=false,
+})
+
+local aQ
+if type(gethui)=="function"then
+pcall(function()aQ=gethui()end)
+end
+if not aQ then
+pcall(function()aQ=e end)
+end
+
+ao.Parent=aQ or u:WaitForChild"PlayerGui"
+
+ap=r.make("TextLabel",{
+Size=UDim2.new(0,100,0,30),
+AnchorPoint=Vector2.new(0.5,0.5),
+Position=UDim2.new(0.5,0,0.5,0),
+BackgroundTransparency=0.5,
+BackgroundColor3=Color3.fromRGB(20,20,20),
+TextColor3=Color3.fromRGB(255,255,255),
+TextSize=18,
+Font=Enum.Font.GothamBold,
+Text="100/100",
+Children={
+r.make("UICorner",{CornerRadius=UDim.new(0,6)}),
+},
+},ao)
+end
+
+ToggleLegitStaminaLoop(true)
+else
+if ao then
+ao:Destroy()
+ao=nil
+ap=nil
+end
+ToggleLegitStaminaLoop(false)
+end
+end
+}
+
+local aQ
+
+local function setNoStaminaPenalty(aR)
+if aQ then
+aQ:Disconnect()
+aQ=nil
+end
+
+if not aR then
+return
+end
+
+aQ=f.Heartbeat:Connect(function()
+local aS=u.Character
+if not aS then
+return
+end
+
+if aS:GetAttribute"StaminaPenaltyActive"then
+aS:SetAttribute("StaminaPenaltyActive",nil)
+end
+
+ai.timeUntilStaminaRecovers=0
+end)
+end
+
+local aR=ah:AddToggle{
+Name="No Stamina Penalty",
+Callback=setNoStaminaPenalty
+}
+
+ah:AddList{Name="Stamina Staff",Elems={aN,aR,aO,aP}}
+
+local aS=ah:AddToggle{
+Name="Enable Stamina Management",
+Callback=function(aS)
+aj.Management.Enabled=aS
+if not aS then ApplyStat("BindsEnabled",true)end
+UpdateSystemState()
+end
+}
+
+local aT=ah:AddInput{
+Name="Disable Sprint at %",
+Default="10",
+SaveUserText=true,
+Callback=function(aT)aj.Management.ThresholdPercent=tonumber(aT)or 20 UpdateSystemState()end
+}
+
+ah:AddList{Name="Stamina management",Elems={aS,aT}}
+
+end
+
+local aj=ag:AddTab('Visuals','Visual')
+
+do
+
+local ak=setmetatable({},{__mode="k"})
+
+
+r.giftToken=(r.giftToken or 0)+1
+local al=r.giftToken
+
+local function giftPart(am)
+if not am then return nil end
+if am:IsA"BasePart"then return am end
+if am:IsA"Model"then
+return am.PrimaryPart or am:FindFirstChildWhichIsA("BasePart",true)
+end
+return nil
+end
+
+local function isGift(am)
+local an=giftPart(am)
+if not an then return false end
+
+return am.Name:lower():find("gift",1,true)~=nil
+end
+
+local function isGiftSpawner(am)
+if not am then return false end
+if not(am:IsA"Folder"or am:IsA"Model")then return false end
+return am.Name:upper():find("GIFT",1,true)~=nil
+end
+
+local function giftVisible(am)
+local an=giftPart(am)
+if not an or not an.Parent then return false end
+if an.Transparency>=0.95 then return false end
+local ao=am:FindFirstChildWhichIsA("ProximityPrompt",true)
+return not ao or ao.Enabled
+end
+
+local function clearGift(am)
+local an=ak[am]
+if not an then return end
+ak[am]=nil
+pcall(function()an.Highlight:Destroy()end)
+pcall(function()an.Tag:Destroy()end)
+end
+
+
+local function syncGift(am)
+local an=giftPart(am)
+if not an or not an.Parent then return end
+
+local ao=ak[am]
+if not ao then
+local ap=F.GiftEspColor
+
+local aq=an:FindFirstChild"tuananhsakenGiftESP"
+if not aq then
+aq=Instance.new"Highlight"
+aq.Name="tuananhsakenGiftESP"
+aq.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+aq.Parent=an
+end
+aq.Adornee=an
+aq.FillColor=ap
+aq.OutlineColor=ap
+aq.FillTransparency=F.HFillTransparency or 0.8
+aq.OutlineTransparency=0
+
+
+local ar=an:FindFirstChild"tuananhsakenGiftTag"
+if not ar then
+ar=Instance.new"BillboardGui"
+ar.Name="tuananhsakenGiftTag"
+ar.AlwaysOnTop=true
+ar.Size=UDim2.fromOffset(90,20)
+ar.StudsOffset=Vector3.new(0,2.2,0)
+ar.Parent=an
+end
+ar.Adornee=an
+
+local as=ar:FindFirstChildWhichIsA"TextLabel"
+if not as then
+as=Instance.new"TextLabel"
+as.BackgroundTransparency=1
+as.BorderSizePixel=0
+as.Size=UDim2.fromScale(1,1)
+as.Font=Enum.Font.GothamBold
+as.TextSize=13
+as.Text="Gift"
+as.Parent=ar
+end
+as.TextColor3=ap
+as.TextStrokeColor3=Color3.fromRGB(10,14,22)
+as.TextStrokeTransparency=0.45
+
+ao={Highlight=aq,Tag=ar,TextLabel=as}
+ak[am]=ao
+end
+
+local ap=giftVisible(am)
+ao.Highlight.Enabled=ap and F.GiftEsp
+ao.Tag.Enabled=ap and F.GiftTags
+end
+
+local function refreshGifts()
+for am in pairs(ak)do syncGift(am)end
+end
+
+
+local function scanGifts()
+local am=b:FindFirstChild"Map"
+local an=am and am:FindFirstChild"Ingame"
+local ao=an and(an:FindFirstChild"Map"or an)
+
+if ao then
+for ap,aq in ipairs(ao:GetChildren())do
+if isGiftSpawner(aq)then
+for ar,as in ipairs(aq:GetChildren())do
+if isGift(as)then syncGift(as)end
+end
+elseif isGift(aq)then
+syncGift(aq)
+end
+end
+end
+
+
+for ap in pairs(ak)do
+if not ap.Parent or(ao and not ap:IsDescendantOf(ao))then
+clearGift(ap)
+end
+end
+end
+
+task.spawn(function()
+while r.giftToken==al do
+pcall(scanGifts)
+local am=F.GiftEsp or F.GiftTags
+task.wait(am and 0.25 or 0.75)
+end
+end)
+
+aj:AddSection"Christmas Gifts"
+aj:AddToggle{
+Name="Gifts ESP",
+Description="Credit: Lzzsnz",
+Default=F.GiftEsp,
+Callback=function(am)
+F.GiftEsp=am
+refreshGifts()
+end
+}
+aj:AddToggle{
+Name="Gifts Tags",
+Description="Credit: Lzzsnz",
+Default=F.GiftTags,
+Callback=function(am)
+F.GiftTags=am
+refreshGifts()
+end
+}
+aj:AddColorPicker{
+Name="Gifts Color",
+Default=F.GiftEspColor,
+Callback=function(am)
+F.GiftEspColor=am
+for an,ao in pairs(ak)do
+ao.Highlight.FillColor=am
+ao.Highlight.OutlineColor=am
+ao.TextLabel.TextColor3=am
+end
+end
+}
+end
+
+
+do
+local ak,al,am,an,ao,ap
+do
+
+function createHighlight(aq,ar,as)
+if not aq or not aq.Parent then return end
+if as and as.CheckWorkspace then
+local at,au=pcall(function()return aq:IsDescendantOf(workspace)end)
+if not at or not au then return end
+end
+local at=aq:FindFirstChild"Highlight"
+if at then at:Destroy()end
+local au=Instance.new"Highlight"
+au.Adornee=aq
+au.FillColor=ar
+au.OutlineColor=ar
+au.FillTransparency=(as and as.FillTransparency)or F.HFillTransparency or 0.8
+au.OutlineTransparency=(as and as.OutlineTransparency)or F.DisableOutline or 0
+au.Parent=aq
+return au
+end
+
+local aq="External_Protected_HL"
+local ar={}
+
+function createHighlight2(as,at)
+if not as or not as.Parent then return end
+if as:GetAttribute"Username"==u.Name then return end
+
+if ar[as]then
+local au=as:FindFirstChild(aq)
+if au then
+au.FillColor=at
+au.OutlineColor=at
+return
+end
+end
+
+local function apply()
+for au,av in ipairs(as:GetDescendants())do
+if av:IsA"Highlight"and av.Name~=aq then
+av:Destroy()
+break
+end
+end
+
+local au=as:FindFirstChild(aq)
+if not au then
+au=Instance.new"Highlight"
+au.Name=aq
+au.Adornee=as
+au.Parent=as
+end
+
+au.FillColor=at
+au.OutlineColor=at
+au.FillTransparency=F.HFillTransparency or 0.5
+au.OutlineTransparency=F.DisableOutline or 0
+au.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+end
+
+apply()
+
+ar[as]=as.ChildAdded:Connect(function(au)
+if au:IsA"Highlight"and au.Name~=aq then
+task.wait(3)
+task.defer(function()
+if au.Parent then au:Destroy()end
+apply()
+end)
+end
+end)
+end
+
+
+local as
+local at
+local au
+
+local function highlightKillerSupport(av,aw)
+local ax=av:FindFirstChildOfClass"Humanoid"
+local ay=av.Name:lower()
+local az=ax and not c:GetPlayerFromCharacter(av)
+and(ay:find("pizzadelivery",1,true)
+or ay:find("zombie",1,true)
+or av:GetAttribute"Team"=="Killers")
+if az then
+createHighlight2(av,F.EspKillerSupportColor)
+return
+end
+if av:IsA"Folder"and string.sub(av.Name,-7)=="Shadows"then
+local function applyShadow(aA)
+if aA.Name=="Shadow"then
+aA.Transparency=0
+createHighlight2(aA,F.EspKillerSupportColor)
+end
+end
+for aA,aB in ipairs(av:GetChildren())do applyShadow(aB)end
+if aw then av.ChildAdded:Connect(applyShadow)end
+return
+end
+if string.sub(av.Name,-12)=="JohnDoeTrail"then
+local aA=av:FindFirstChild"TrailESPModel"or Instance.new"Model"
+aA.Name="TrailESPModel"
+aA.Parent=av
+for aB,aC in ipairs(av:GetChildren())do
+if aC:IsA"BasePart"then
+aC.Transparency=0
+aC.Parent=aA
+end
+end
+createHighlight2(aA,F.EspKillerColor)
+end
+end
+
+function killerEsp()
+local av=C
+
+if at then at:Disconnect()end
+if au then au:Disconnect()end
+
+if F.KillerEsp then
+for aw,ax in ipairs(av:GetChildren())do
+createHighlight2(ax,F.EspKillerColor)
+end
+
+for aw,ax in ipairs(E:GetChildren())do
+highlightKillerSupport(ax,false)
+end
+
+at=av.ChildAdded:Connect(function(aw)
+task.wait(0.5)
+createHighlight2(aw,F.EspKillerColor)
+end)
+
+au=E.ChildAdded:Connect(function(aw)
+task.wait(0.5)
+highlightKillerSupport(aw,true)
+end)
+else
+for aw,ax in ipairs(av:GetChildren())do
+if ar[ax]then ar[ax]:Disconnect();ar[ax]=nil end
+local ay=ax:FindFirstChild(aq)or ax:FindFirstChild"Highlight"
+if ay then ay:Destroy()end
+end
+
+for aw,ax in ipairs(E:GetDescendants())do
+if ax.Name==aq then
+ax:Destroy()
+end
+if ax.Name=="Shadow"then
+ax.Transparency=1
+end
+end
+
+for aw,ax in ipairs(E:GetChildren())do
+if string.sub(ax.Name,-12)=="JohnDoeTrail"then
+local ay=ax:FindFirstChild"TrailESPModel"
+if ay then
+for az,aA in ipairs(ay:GetChildren())do
+if aA:IsA"BasePart"then
+aA.Transparency=1
+aA.Parent=ax
+end
+end
+ay:Destroy()
+end
+
+for az,aA in ipairs(ax:GetChildren())do
+if aA:IsA"BasePart"then
+aA.Transparency=1
+end
+end
+end
+end
+end
+end
+
+function killerEspColorUpdate()
+if F.KillerEsp then
+local av=b.Players
+local aw=av.Killers
+
+for ax,ay in pairs(aw:GetDescendants())do
+if ay.ClassName=="Highlight"and ay.Name==aq then
+ay.FillColor=F.EspKillerColor
+ay.OutlineColor=F.EspKillerColor
+end
+end
+end
+end
+
+function killerSupportsEspColorUpdate()
+if F.KillerEsp then
+
+for av,aw in pairs(E:GetDescendants())do
+if aw.ClassName=="Highlight"and aw.Name==aq then
+aw.FillColor=F.EspKillerSupportColor
+aw.OutlineColor=F.EspKillerSupportColor
+end
+end
+end
+end
+
+function survivorsEsp()
+local av=workspace:WaitForChild"Players"
+local aw=av:WaitForChild"Survivors"
+
+if as then as:Disconnect()end
+
+if F.SurvivorsEsp then
+for ax,ay in ipairs(aw:GetChildren())do
+createHighlight2(ay,F.EspSurvivorsColor)
+end
+
+as=aw.ChildAdded:Connect(function(ax)
+task.wait(0.5)
+createHighlight2(ax,F.EspSurvivorsColor)
+end)
+else
+for ax,ay in ipairs(aw:GetChildren())do
+if ar[ay]then
+ar[ay]:Disconnect()
+ar[ay]=nil
+end
+local az=ay:FindFirstChild(aq)
+if az then az:Destroy()end
+end
+end
+end
+
+function survivorsEspColorUpdate()
+if F.SurvivorsEsp then
+local av=b.Players
+local aw=av.Survivors
+
+for ax,ay in pairs(aw:GetDescendants())do
+if ay.ClassName=="Highlight"and ay.Name==aq then
+ay.FillColor=F.EspSurvivorsColor
+ay.OutlineColor=F.EspSurvivorsColor
+end
+end
+end
+end
+end
+do
+
+aj:AddSection"Jane Doe Quest"
+
+local aq=false
+local ar=Color3.fromRGB(0,255,255)
+ak={}
+local as
+local at
+
+local function createDrawingText(au)
+local av=r.textTag()
+av.Visible=false
+av.Center=true
+av.Outline=true
+av.Font=2
+av.Size=F.EspTextSize or 14
+av.Color=ar
+av.Text=au
+return av
+end
+
+local function clearAllESP()
+for au,av in pairs(ak)do
+av:Remove()
+end
+ak={}
+end
+
+local function trackObject(au)
+if au.Name=="Model"and au:IsA"MeshPart"then
+if not ak[au]then
+local av=false
+
+for aw,ax in ipairs(au:GetChildren())do
+if ax:IsA"Sound"and ax.SoundId=="rbxassetid://9112795583"then
+av=true
+break
+end
+end
+
+if av then
+ak[au]=createDrawingText"📁 FOLDER"
+else
+ak[au]=createDrawingText"💍 RING"
+end
+end
+end
+end
+
+local function updateLoop()
+
+for au,av in pairs(ak)do
+if au and au.Parent then
+local aw,ax=w:WorldToViewportPoint(au.Position)
+
+if ax then
+av.Position=Vector2.new(aw.X,aw.Y)
+av.Visible=true
+av.Color=ar
+else
+av.Visible=false
+end
+else
+av:Remove()
+ak[au]=nil
+end
+end
+end
+
+local function setESPState(au)
+aq=au
+
+if aq then
+clearAllESP()
+
+for av,aw in pairs(workspace:GetChildren())do
+trackObject(aw)
+end
+
+if not as then
+as=workspace.ChildAdded:Connect(function(av)
+task.wait(0.2)
+trackObject(av)
+end)
+end
+
+if not at then
+at=f.RenderStepped:Connect(updateLoop)
+end
+else
+if as then as:Disconnect()as=nil end
+if at then at:Disconnect()at=nil end
+clearAllESP()
+end
+end
+
+aj:AddToggle{
+Name='Folder and ring esp',
+Callback=function(au)
+setESPState(au)
+end
+}
+
+aj:AddSection"Players"
+
+aj:AddToggle{
+Name='Killer esp',
+Callback=function(au)
+F.KillerEsp=au
+killerEsp()
+end
+}
+
+aj:AddToggle{
+Name='Survivors esp',
+Callback=function(au)
+F.SurvivorsEsp=au
+survivorsEsp()
+end
+}
+
+al=(gethui and gethui)or function()return e end
+
+
+
+function r.findOrCreateGui(au,av)
+local aw=al()
+local ax=aw:FindFirstChild(au)
+if ax then return ax end
+local ay=Instance.new(av)
+ay.Name=au
+ay.Parent=aw
+return ay
+end
+
+am=false
+end
+do
+an={}
+local aq={}
+
+local ar
+local as
+local at={}
+
+local au
+local av
+
+local aw=0.5
+local ax=100
+local ay=0.5
+local az=100
+local aA="rbxassetid://136252471123500"
+local aB="rbxassetid://115946474977409"
+local aC="rbxassetid://130480436367274"
+local aD={MinStamina=0,MaxStamina=100,SprintSpeed=26,StaminaLoss=10,StaminaGain=20,PenaltyTime=2.0}
+
+local aE={PC=
+"rbxassetid://135066638879377",Mobile=
+"rbxassetid://89227325753198",Console=
+"rbxassetid://118447973769044",Unknown=
+"rbxassetid://89227325753198"
+}
+
+local aF={c00lkidd=
+{{Name="Punch",Anim="Attack"},{Name="CorruptNature",Anim="CorruptNature"},{Name="WalkspeedOverride",Anim="WalkspeedOverrideStart"},{Name="PizzaDelivery",Anim="SummonPizzaDelivery"}},Sixer=
+{{Name="Carving Slash",Anim="Slash.Slash"},{Name="DemonicPursuit",Anim="DemonicPursuitStart"},{Name="InfernalCry",Anim="Cry"},{Name="BloodHunt",Anim="BloodHuntActivate"}},Nosferatu=
+{{Name="Slash",Anim="Slash"},{Name="Uppercut",Anim="Uppercut"},{Name="Spire",Anim="SpireStart"},{Name="Bats",Anim="BatsThrow"},{Name="Ascent",Anim="Ascent"}},Slasher=
+{{Name="Slash",Anim="Slash"},{Name="Behead",Anim="Behead"},{Name="GashingWound",Anim="GashingWoundStart"},{Name="RagingPace",Anim="EnragedStart"}},JohnDoe=
+{{Name="Slash",Anim="Slash"},{Name="CorruptEnergy",Anim="CorruptEnergy"},{Name="DigitalFootprint",Anim="DigitalFootprint"}},Noli=
+{{Name="Stab",Anim="Stab",CooldownKey="StabCooldown"},{Name="VoidRush",Anim="VoidRush.StartCharge",CooldownKey="VoidRushC00ldown"},{Name="Nova",Anim="NovaThrow",CooldownKey="NovaCooldown"},{Name="Observant",Anim="ObservantStart",CooldownKey="ObservantC00ldown"}},Noob=
+{{Name="BloxyCola",Anim="Drinking1",CooldownKey="BloxyColaCooldown"},{Name="SlateskinPotion",Anim="Drinking2",CooldownKey="SlateskinPotionCooldown"},{Name="Ghostburger",Anim="Eating",CooldownKey="GhostburgerCooldown"}},Builderman=
+{{Name="Sentry",Anim="ConstructStart",CooldownKey="SentryCooldown"},{Name="Dispenser",Anim="ConstructStart",CooldownKey="DispenserCooldown"}},
+["007n7"]={{Name="Clone",CustomTrigger="Invisibility",CooldownKey="CloneCooldown"},{Name="c00lgui",Anim="c00lguiStart",CooldownKey="c00lguiCooldown"}},TwoTime=
+{{Name="Dagger",Anim={"Stab","LungeStart"},CooldownKey="DaggerCooldown"},{Name="Crouch",CustomTrigger="Crouching"},{Name="Ritual",Anim="Ritual"}},JaneDoe=
+{{Name="Crystal",Anim="CrystalThrow"},{Name="Axe",Anim="Axe"}},Taph=
+{{Name="Tripwire",Anim="TripwirePlaceStart",CooldownKey="TripwireCooldown"},{Name="SubspaceTripmine",Anim="ThrowSubspace",CooldownKey="SubspaceTripmineCooldown"}},Dusekkar=
+{{Name="SpawnProtection",Anim="StaffStartup",CooldownKey="SpawnProtectionCooldown"},{Name="PlasmaBeam",Anim="StaffShot",CooldownKey="PlasmaBeamCooldown"}},Veeronica=
+{{Name="Sk8",Anim="Sk8Start",CooldownKey="Sk8CD"},{Name="Broadcast",Anim="BroadcastSwitch",AlwaysShow=true,CycleIcons=true}},Chance=
+{{Name="CoinFlip",Anim={"FlipCoinHeads","FlipCoinTails"},CooldownKey="CoinFlipCooldown"},{Name="Shoot",Anim="AimGun",CooldownKey="ShootCooldown"},{Name="HatFix",Anim="HatFix",CooldownKey="HatFixCooldown"}},Azure=
+{{Name="Slash",Anim="Slash"},{Name="Unravel",Anim="Unravel"},{Name="Sow",Anim="Sow"},{Name="Blossom",Anim="Blossom"},{Name="Pummeling",Anim="GolemSlash"},{Name="Blooming",Anim="GolemShockwave"},{Name="Burrowing",Anim="Burrowing"},{Name="Unearthing",Anim="Unearthing"}}
+}
+
+local aG={
+"rbxassetid://99218231350350",
+"rbxassetid://115049033276951",
+"rbxassetid://70948225384237"
+}
+
+local aH={BloxyCola=
+10,SlateskinPotion=
+6,Ghostburger=
+10
+}
+
+function ao(aI)
+if not x then return nil end
+local aJ=x
+for aK,aL in ipairs(aI)do
+if aJ:FindFirstChild(aL)then aJ=aJ[aL]else return nil end
+end
+if aJ:IsA"ModuleScript"then
+local aK,aL=pcall(require,aJ)
+if aK and type(aL)=="table"then return aL end
+end
+return nil
+end
+
+local function getAnimIdsFromConfig(aI,aJ,aK)
+if not aI then return{}end
+if type(aJ)=="string"then aJ={aJ}end
+local aL={}
+
+local function extractId(aM)
+if type(aM)=="string"or type(aM)=="number"then
+return string.match(tostring(aM),"%d+")
+end
+return nil
+end
+
+if aK and aI[aK]then
+local aM=extractId(aI[aK])
+if aM then table.insert(aL,aM)end
+end
+
+if aJ then
+for aM,aN in ipairs(aJ)do
+if aI[aN]then
+local aO=extractId(aI[aN])
+if aO then table.insert(aL,aO)end
+end
+
+local aO=string.split(aN,".")
+local aP=aI
+for aQ,aR in ipairs(aO)do
+if type(aP)=="table"then aP=aP[aR]else aP=nil break end
+end
+local aQ=extractId(aP)
+if aQ then table.insert(aL,aQ)end
+
+if#aO>1 then
+local aR=aO[#aO]
+if aI[aR]then
+local aS=extractId(aI[aR])
+if aS then table.insert(aL,aS)end
+end
+end
+end
+end
+
+if#aL==0 then
+local function scanDeep(aM)
+for aN,aO in pairs(aM)do
+if type(aO)=="table"then scanDeep(aO)else
+local aP=extractId(aO)
+if aP then
+local aQ=tostring(aN):lower()
+local aR=false
+if aK and aQ:find(aK:lower(),1,true)then aR=true end
+if aJ then
+for aS,aT in ipairs(aJ)do
+if aQ:find(aT:lower(),1,true)or aT:lower():find(aQ,1,true)then
+aR=true
+break
+end
+end
+end
+if aR then table.insert(aL,aP)end
+end
+end
+end
+end
+pcall(scanDeep,aI)
+end
+return aL
+end
+
+local function GetPlayerAbilities(aI)
+local aJ=aI:GetAttribute"CharacterName"or aI.Name
+local aK=aI:GetAttribute"SkinName"or""
+
+local aL=aI.Parent and aI.Parent.Name=="Killers"and"Killers"or"Survivors"
+local aM=ao{aL,aJ,"Config"}
+local aN=ao{aL,aJ,"Behavior"}
+local aO=aK~=""and ao{"Skins",aL,aJ,aK,"Config"}or nil
+local aP={}
+
+if aN and aN.Abilities then
+local aQ=aF[aJ]
+
+if aQ then
+for aR,aS in ipairs(aQ)do
+local aT=aS.Name
+local U=aN.Abilities[aT]
+if U then
+local V=U.Icon or""
+if aT=="Broadcast"and aJ=="Veeronica"then V=aG[1]end
+
+local W
+local X={}
+
+if typeof(U.Cooldown)=="number"then
+W=U.Cooldown
+elseif aS.CooldownKey and aM then
+W=aM[aS.CooldownKey]
+elseif aM then
+W=aM[aT.."Cooldown"]
+end
+
+if aS.Anim then
+local Y=aS.Anim
+if aO and aO.Animations then X=getAnimIdsFromConfig(aO.Animations,Y,aT)end
+if(#X==0)and aM and aM.Animations then X=getAnimIdsFromConfig(aM.Animations,Y,aT)end
+end
+
+local Y
+if aJ=="Slasher"and aT=="RagingPace"then
+Y="IsEnraged"
+elseif aJ=="Veeronica"and aT=="Sk8"then
+Y="IsSkating"
+elseif aJ=="Noob"and aH[aT]then
+Y=aT.."Active"
+elseif aJ=="TwoTime"and aT=="Crouch"then
+Y="IsCrouching"
+end
+
+if(#X>0)or aS.CustomTrigger then
+aP[aT]={
+AnimIds=X,
+Cooldown=W or 0,
+Icon=V,
+AlwaysShow=aS.AlwaysShow or false,
+CycleIcons=aS.CycleIcons or false,
+CustomTrigger=aS.CustomTrigger,
+LayoutOrder=aR,
+ActiveCondition=Y
+}
+end
+end
+end
+else
+local aR=0
+for aS,aT in pairs(aN.Abilities)do
+aR=aR+1
+local U=aT.LayoutOrder or aR
+local V=aT.Icon or""
+local W=(typeof(aT.Cooldown)=="number"and aT.Cooldown)or(aM and aM[aS.."Cooldown"])or 0
+local X={}
+
+if aO and aO.Animations then X=getAnimIdsFromConfig(aO.Animations,nil,aS)end
+if(#X==0)and aM and aM.Animations then X=getAnimIdsFromConfig(aM.Animations,nil,aS)end
+
+if#X>0 then
+aP[aS]={
+AnimIds=X,
+Cooldown=W,
+Icon=V,
+AlwaysShow=false,
+CycleIcons=false,
+LayoutOrder=U,
+ActiveCondition=nil
+}
+end
+end
+end
+end
+
+if next(aP)==nil and aM and aM.Animations then
+local aQ=0
+for aR,aS in pairs(aM.Animations)do
+local aT=aM[aR.."Cooldown"]
+if aT then
+local U={}
+if aO and aO.Animations then U=getAnimIdsFromConfig(aO.Animations,nil,aR)end
+if#U==0 then U=getAnimIdsFromConfig(aM.Animations,nil,aR)end
+
+if#U>0 then
+aQ=aQ+1
+aP[aR]={
+AnimIds=U,
+Cooldown=aT,
+Icon="",
+AlwaysShow=false,
+CycleIcons=false,
+LayoutOrder=aQ,
+ActiveCondition=nil
+}
+end
+end
+end
+end
+
+return aP
+end
+
+local function isPlayerGolem(aI,aJ)
+if aI:GetAttribute"FootstepOverride"=="GolemFootsteps"then
+return true
+end
+
+if aJ and aJ.AbilityState and aJ.AbilityState.Animator then
+for aK,aL in ipairs(aJ.AbilityState.Animator:GetPlayingAnimationTracks())do
+if aL.Animation and aL.Animation.AnimationId then
+local aM=tostring(aL.Animation.AnimationId):lower()
+if aM:find"golem"then
+return true
+end
+end
+end
+end
+
+return false
+end
+
+local function getStaminaStats(aI,aJ)
+if isPlayerGolem(aI,aJ)then
+return{MaxStamina=50,StaminaGain=20,StaminaLoss=10,MinStamina=0,PenaltyTime=2.0}
+end
+
+local aK=aI.Parent and aI.Parent.Name=="Survivors"and"Survivors"or"Killers"
+local aL=aI.Name
+
+if aK=="Survivors"then
+return aD
+else
+local aM=ao{"Killers",aL,"Config"}
+if aM then
+return{MaxStamina=aM.MaxStamina or 100,StaminaGain=aM.StaminaGain or 20,StaminaLoss=aM.StaminaLoss or 10,MinStamina=0,PenaltyTime=2.0}
+else
+return aD
+end
+end
+end
+
+local function getRunAnimationForPlayer(aI,aJ,aK)
+local aL=aI.Parent and aI.Parent.Name=="Survivors"and"Survivors"or"Killers"
+local aM=aI.Name
+local aN=aI:GetAttribute"SkinName"or""
+local aO=aK and"GolemRun"or(aJ and"InjuredRun"or"Run")
+
+if aN~=""then
+local aP=ao{"Skins",aL,aM,aN,"Config"}
+if aP and aP.Animations and aP.Animations[aO]then return aP.Animations[aO]end
+end
+
+local aP=ao{aL,aM,"Config"}
+if aP and aP.Animations and aP.Animations[aO]then return aP.Animations[aO]end
+
+if aK then
+return aC
+end
+
+if aJ then
+local aQ=ao{aL,aM,"Config"}
+if aQ and aQ.Animations and aQ.Animations.Run then return aQ.Animations.Run end
+end
+
+return aJ and aB or aA
+end
+
+local function isRunningAnimationPlaying(aI,aJ)
+if not aI then return false end
+for aK,aL in ipairs(aI:GetPlayingAnimationTracks())do
+if aL.Animation and aL.Animation.AnimationId then
+local aM=string.match(tostring(aL.Animation.AnimationId),"%d+")
+if aJ and aM==aJ and aL.WeightCurrent>0.45 then
+return true
+end
+end
+end
+return false
+end
+
+local function getPlayerHealthPercent(aI)
+if aI and aI.MaxHealth>0 then return aI.Health/aI.MaxHealth end
+return 1
+end
+
+local function isSurvivorNearby(aI)
+for aJ,aK in pairs(aq)do
+if aK.Type=="Survivor"and aJ.Parent then
+local aL=aJ:FindFirstChild"HumanoidRootPart"
+if aL and(aL.Position-aI).Magnitude<=az then return true end
+end
+end
+return false
+end
+
+local function matchAbility(aI,aJ)
+if not aI.AnimIds then return false end
+for aK,aL in ipairs(aI.AnimIds)do if aL==aJ then return true end end
+return false
+end
+
+local function CycleBroadcastIcon(aI)
+local aJ=os.clock()
+if aI.LastCycleTime and(aJ-aI.LastCycleTime)<0.5 then return end
+aI.LastCycleTime=aJ
+
+aI.BroadcastChannelIndex=(aI.BroadcastChannelIndex%3)+1
+local aK=aG[aI.BroadcastChannelIndex]
+
+if aK then
+aI.Abilities.Broadcast.Icon=aK
+local aL=aI.Frames.Broadcast
+if aL then
+local aM=aL:FindFirstChild("ImageLabel",true)
+if aM and aM:IsA"ImageLabel"then aM.Image=aK end
+end
+end
+end
+
+local function GetOrCreateBillboard(aI,aJ)
+local aK=aI.Name.."_"..aI:GetDebugId()
+local aL=av:FindFirstChild(aK)
+local aM,aN
+
+if not aL then
+aL=Instance.new"BillboardGui"
+aL.Name=aK
+aL.Size=UDim2.new(0,250,0,60)
+aL.StudsOffsetWorldSpace=Vector3.new(0,4.5,0)
+aL.AlwaysOnTop=true
+
+aM=Instance.new"Frame"
+aM.Name="MainContainer"
+aM.Size=UDim2.new(1,0,1,0)
+aM.BackgroundTransparency=1
+aM.AnchorPoint=Vector2.new(0.5,0.5)
+aM.Position=UDim2.new(0.5,0,0.5,0)
+aM.Parent=aL
+
+aN=Instance.new"UIScale"
+aN.Name="DistanceScale"
+aN.Parent=aM
+
+local aO=Instance.new"UIListLayout"
+aO.Parent=aM
+aO.FillDirection=Enum.FillDirection.Horizontal
+aO.HorizontalAlignment=Enum.HorizontalAlignment.Center
+aO.VerticalAlignment=Enum.VerticalAlignment.Center
+aO.SortOrder=Enum.SortOrder.LayoutOrder
+aO.Padding=UDim.new(0,4)
+
+aL.Parent=av
+end
+
+if aL then
+aL.Adornee=aJ
+end
+
+if aL and not aM then
+aM=aL:FindFirstChild"MainContainer"
+aN=aM and aM:FindFirstChild"DistanceScale"
+end
+
+return{Gui=aL,MainContainer=aM,DistanceScale=aN}
+end
+
+local function createAbilityFrame(aI,aJ,aK)
+local aL=aI.BillboardCache
+if not aL or not aL.MainContainer then return nil end
+
+local aM=Instance.new"Frame"
+aM.Name=aJ
+aM.Size=UDim2.new(0,42,0,55)
+aM.BackgroundTransparency=1
+aM.BorderSizePixel=0
+aM.LayoutOrder=aK.LayoutOrder
+aM.Parent=aL.MainContainer
+
+local aN=Instance.new"TextLabel"
+aN.Size=UDim2.new(1,0,0,12)
+aN.BackgroundTransparency=1
+aN.TextColor3=Color3.fromRGB(255,170,0)
+aN.TextScaled=true
+aN.TextStrokeTransparency=0.1
+aN.Font=Enum.Font.GothamBold
+aN.Text=aJ
+aN.Parent=aM
+
+local aO=Instance.new"UITextSizeConstraint"
+aO.MaxTextSize=10
+aO.MinTextSize=7
+aO.Parent=aN
+
+local aP=Instance.new"Frame"
+aP.Name="IconFrame"
+aP.Size=UDim2.new(0,36,0,36)
+aP.Position=UDim2.new(0.5,-18,0,14)
+aP.BackgroundColor3=Color3.fromRGB(30,30,30)
+aP.BackgroundTransparency=0.3
+aP.BorderSizePixel=0
+aP.Parent=aM
+
+local aQ=Instance.new"UICorner"
+aQ.CornerRadius=UDim.new(0,6)
+aQ.Parent=aP
+
+local aR=Instance.new"ImageLabel"
+aR.Name="ImageLabel"
+aR.Size=UDim2.new(1,-2,1,-2)
+aR.Position=UDim2.new(0,1,0,1)
+aR.BackgroundTransparency=1
+aR.Image=aK.Icon or""
+aR.Parent=aP
+
+local aS=Instance.new"TextLabel"
+aS.Name="Timer"
+aS.Size=UDim2.new(1,0,0,15)
+aS.Position=UDim2.new(0,0,1,-13)
+aS.BackgroundTransparency=1
+aS.TextColor3=Color3.new(1,1,1)
+aS.TextSize=13
+aS.TextStrokeTransparency=0
+aS.TextStrokeColor3=Color3.new(0,0,0)
+aS.Font=Enum.Font.GothamBlack
+aS.TextXAlignment=Enum.TextXAlignment.Center
+aS.TextYAlignment=Enum.TextYAlignment.Center
+aS.Text=""
+aS.Parent=aM
+
+aI.Frames[aJ]=aM
+aI.TimersUI[aJ]=aS
+aI.IconLabels[aJ]=aR
+
+return aM
+end
+
+r.ThreatWarningToken=0
+function r.showThreatWarning(aI,aJ,aK)
+if not F.ThreatWarning then return end
+local aL=u.Character and u.Character:FindFirstChild"HumanoidRootPart"
+local aM=aL and aK and math.floor((aL.Position-aK.Position).Magnitude+0.5)
+if aM and aM>120 then return end
+r.ThreatWarningToken+=1 local aN=
+r.ThreatWarningToken
+local aO=r.findOrCreateGui("tuananhsakenThreatWarning","ScreenGui")
+aO.ResetOnSpawn=false
+aO.DisplayOrder=95
+local aP=aO:FindFirstChild"Warning"or Instance.new"TextLabel"
+aP.Name="Warning";aP.AnchorPoint=Vector2.new(0.5,0);aP.Position=UDim2.new(0.5,0,0.12,0)
+aP.Size=UDim2.fromOffset(430,46);aP.BackgroundColor3=Color3.fromRGB(35,8,10)
+aP.BackgroundTransparency=0.12;aP.BorderSizePixel=0;aP.Font=Enum.Font.GothamBold
+aP.TextSize=18;aP.TextColor3=Color3.fromRGB(255,90,95);aP.TextStrokeTransparency=0
+aP.Text="DANGER • "..aI.." • "..aJ..(aM and(" • "..aM.."m")or"")
+aP.Parent=aO
+if not aP:FindFirstChildOfClass"UICorner"then Instance.new("UICorner",aP).CornerRadius=UDim.new(0,8)end
+
+
+
+aO:SetAttribute("ExpiresAt",os.clock()+1.5)
+
+if not r.ThreatCleanupConnection then
+r.ThreatCleanupConnection=f.Heartbeat:Connect(function()
+local aQ=al():FindFirstChild"tuananhsakenThreatWarning"
+if not aQ then return end
+local aR=aQ:GetAttribute"ExpiresAt"
+if typeof(aR)=="number"and os.clock()>=aR then
+aQ:Destroy()
+end
+end)
+end
+end
+
+local function ProcessAnimationTrack(aI,aJ)
+if not aJ.Animation or not aJ.Animation.AnimationId then return end
+local aK=string.match(tostring(aJ.Animation.AnimationId),"%d+")
+if not aK then return end
+
+for aL,aM in pairs(aI.Abilities)do
+if aM.AnimIds and#aM.AnimIds>0 and matchAbility(aM,aK)then
+local aN=aI.PlayerStateRef
+if aN and aN.Type=="Killer"then
+r.showThreatWarning(aN.Name,aL,aN.Root)
+end
+if not aI.Timers[aL]or aI.Timers[aL]<=0 then
+aI.Timers[aL]=aM.Cooldown
+if aM.CycleIcons then CycleBroadcastIcon(aI)end
+
+local aO=aI.PlayerStateRef
+if aO and aO.NoobEffects and aM.ActiveCondition and aH[aL]then
+aO.NoobEffects[aL]=tick()+aH[aL]
+aO[aM.ActiveCondition]=true
+end
+end
+end
+end
+
+if aI.EnragedAnimIds and aI.EnragedAnimIds[aK]then
+local aL=aI.PlayerStateRef
+if aL then
+aL.IsEnraged=true
+aL.EnrageStartTime=tick()
+end
+end
+if aI.Sk8StartAnimId and aK==aI.Sk8StartAnimId then
+local aL=aI.PlayerStateRef
+if aL then
+aL.IsSkating=true
+end
+end
+end
+
+local function initPlayerState(aI,aJ,aK,aL)
+local aM=isPlayerGolem(aI,nil)
+local aN=getStaminaStats(aI,nil)
+local aO=aL and aL:WaitForChild("Animator",5)
+
+local aP=(aI.Parent and aI.Parent.Name=="Survivors")and"Survivor"or"Killer"
+local aQ=getPlayerHealthPercent(aL)
+local aR=aQ<=0.5
+
+local aS=getRunAnimationForPlayer(aI,false,false)
+local aT=getRunAnimationForPlayer(aI,true,false)
+local U=getRunAnimationForPlayer(aI,false,true)
+
+local V=string.match(tostring(aS or""),"%d+")
+local W=string.match(tostring(aT or""),"%d+")
+local X=string.match(tostring(U or""),"%d+")
+
+local Y={
+Name=aI.Name,
+Type=aP,
+Root=aJ,
+Stats=aN,
+CurrentStamina=aN.MaxStamina,
+TimeUntilRecovery=0,
+IsSprinting=false,
+StaminaPenaltyActive=false,
+MovementState="IDLE",
+CurrentSpeed=0,
+DisplaySpeed=0,
+LastPosition=aJ and aJ.Position or Vector3.zero,
+LastUpdateTime=tick(),
+LastSpeedUpdateTime=tick(),
+TotalDistance=0,
+SpeedSampleCount=0,
+NormalRunAnimationIdStr=V,
+InjuredRunAnimationIdStr=W,
+GolemRunAnimationIdStr=X,
+IsInjured=aR,
+LastHealthCheck=aQ,
+AbilityState=nil,
+Hum=aL,
+IsStaminaFrozen=false,
+IsEnraged=false,
+EnragedAnimIds=nil,
+EnrageStartTime=0,
+IsSkating=false,
+Sk8SkatingAnimId=nil,
+IsCrouching=false,
+NoobEffects={},
+BloxyColaActive=false,
+SlateskinPotionActive=false,
+GhostburgerActive=false,
+CrouchAttrListener=nil,
+IsGolem=aM,
+GolemGraceUntil=aM and tick()+3 or 0,
+}
+
+local Z
+if aJ and aO then
+local _=GetPlayerAbilities(aI)
+if _ then
+local aU=GetOrCreateBillboard(aI,aJ)
+Z={
+Timers={},Abilities=_,Animator=aO,Head=aK,
+BillboardCache=aU,Frames={},TimersUI={},IconLabels={},
+Connections={},
+BroadcastChannelIndex=1,LastCycleTime=0,WasInvisible=false,
+PlayerStateRef=Y,
+EnragedAnimIds=nil,
+Sk8StartAnimId=nil,
+Sk8SkatingAnimId=nil
+}
+
+for aV,aW in pairs(_)do
+if aW.AlwaysShow then createAbilityFrame(Z,aV,aW)end
+end
+
+table.insert(Z.Connections,aO.AnimationPlayed:Connect(function(aV)ProcessAnimationTrack(Z,aV)end))
+for aV,aW in ipairs(aO:GetPlayingAnimationTracks())do ProcessAnimationTrack(Z,aW)end
+
+if aI.Name=="Slasher"then
+local aV={}
+local aW=ao{"Killers","Slasher","Config"}
+if aW and aW.Animations then
+local aX={
+"EnragedStart",
+"EnragedIdle",
+"EnragedWalk",
+"EnragedRun",
+"EnragedSlash",
+"EnragedBehead",
+}
+for aY,aZ in ipairs(aX)do
+local a_=aW.Animations[aZ]
+if a_ then
+local a0=string.match(tostring(a_),"%d+")
+if a0 then
+aV[a0]=true
+end
+end
+end
+end
+Z.EnragedAnimIds=aV
+end
+
+if aI.Name=="Veeronica"then
+local aV=ao{"Survivors","Veeronica","Config"}
+if aV and aV.Animations then
+local aW=aV.Animations.Sk8Skating
+local aX=aV.Animations.Sk8Start
+if aW then
+Y.Sk8SkatingAnimId=string.match(tostring(aW),"%d+")
+Z.Sk8SkatingAnimId=Y.Sk8SkatingAnimId
+end
+if aX then
+Z.Sk8StartAnimId=string.match(tostring(aX),"%d+")
+end
+end
+end
+
+if aI.Name=="TwoTime"then
+local function updateCrouch()
+local aV=aI:GetAttribute"Crouching"
+Y.IsCrouching=aV==true
+end
+updateCrouch()
+Y.CrouchAttrListener=aI:GetAttributeChangedSignal"Crouching":Connect(updateCrouch)
+end
+end
+end
+
+Y.AbilityState=Z
+aq[aI]=Y
+end
+
+local function updatePlayerState(aI,aJ,aK)
+if not aI or not aI.Parent then return end
+local aL=aI:FindFirstChild"HumanoidRootPart"
+if not aL then return end
+if aK<=0 then aK=1.6666666666666665E-2 end
+
+
+
+
+
+
+
+local aM=aI:GetAttribute"FootstepOverride"
+local aN=isPlayerGolem(aI,aJ)
+local aO=aM=="GolemFootsteps"or aN
+local aP=aM~=nil and aM~="GolemFootsteps"
+local aQ=tick()
+if aO then
+aJ.GolemGraceUntil=aQ+3
+end
+if not aJ.IsGolem then
+if aO then
+aJ.IsGolem=true
+aJ.Stats=getStaminaStats(aI,aJ)
+aJ.CurrentStamina=aJ.Stats.MaxStamina
+aJ.TimeUntilRecovery=0
+end
+elseif not aO and(aP or aQ>=(aJ.GolemGraceUntil or 0))then
+aJ.IsGolem=false
+aJ.Stats=getStaminaStats(aI,aJ)
+aJ.CurrentStamina=aJ.Stats.MaxStamina
+aJ.TimeUntilRecovery=0
+end
+local aR=aJ.IsGolem
+
+aJ.IsStaminaFrozen=false
+if aR and aJ.AbilityState and aJ.AbilityState.Animator then
+for aS,aT in ipairs(aJ.AbilityState.Animator:GetPlayingAnimationTracks())do
+local aU=aT.Animation and aT.Animation.Name or""
+if aU:match"GolemShockwave"or aU:match"Blooming"then
+aJ.IsStaminaFrozen=true
+break
+end
+end
+end
+
+local aS=getPlayerHealthPercent(aJ.Hum)
+if math.abs(aJ.LastHealthCheck-aS)>=0.05 then
+aJ.IsInjured=aS<=0.5
+aJ.LastHealthCheck=aS
+end
+
+local aT
+if aR then
+aT=aJ.GolemRunAnimationIdStr
+else
+aT=aJ.IsInjured and aJ.InjuredRunAnimationIdStr or aJ.NormalRunAnimationIdStr
+end
+
+local aU=aL.Position
+local aV=(Vector3.new(aU.X,0,aU.Z)-Vector3.new(aJ.LastPosition.X,0,aJ.LastPosition.Z)).Magnitude
+local aW=aV/aK
+
+if aW>ax then aW=aJ.CurrentSpeed end
+aJ.CurrentSpeed=(aJ.CurrentSpeed*(1-aw))+(aW*aw)
+aJ.LastPosition=aU
+
+local aX=tick()
+aJ.TotalDistance=aJ.TotalDistance+aV
+aJ.SpeedSampleCount=aJ.SpeedSampleCount+1
+
+if aX-aJ.LastSpeedUpdateTime>=ay then
+local aY=aJ.TotalDistance/(aX-aJ.LastSpeedUpdateTime)
+aJ.DisplaySpeed=math.min(aY,ax)
+aJ.LastSpeedUpdateTime=aX
+aJ.TotalDistance=0
+aJ.SpeedSampleCount=0
+end
+
+local aY=aJ.CurrentSpeed>0.4
+local aZ=false
+if aJ.AbilityState and aJ.AbilityState.Animator then
+aZ=isRunningAnimationPlaying(aJ.AbilityState.Animator,aT)
+end
+
+local a_=false
+if aJ.Sk8SkatingAnimId and aJ.AbilityState and aJ.AbilityState.Animator then
+a_=isRunningAnimationPlaying(aJ.AbilityState.Animator,aJ.Sk8SkatingAnimId)
+end
+aJ.IsSkating=a_
+
+local a0=a_
+local U=1
+local V=1
+
+if a_ then
+U=0
+V=1.35
+end
+
+local W=a0 or(aZ and aY)
+
+if aJ.Type=="Killer"and W and not isSurvivorNearby(aU)then W=false end
+
+if aJ.IsEnraged and aJ.Name=="Slasher"then
+local X=false
+if aJ.AbilityState and aJ.AbilityState.EnragedAnimIds then
+for Y,Z in ipairs(aJ.AbilityState.Animator:GetPlayingAnimationTracks())do
+if Z.Animation and Z.Animation.AnimationId then
+local _=string.match(tostring(Z.Animation.AnimationId),"%d+")
+if _ and aJ.AbilityState.EnragedAnimIds[_]then
+X=true
+break
+end
+end
+end
+end
+if not X then
+aJ.IsEnraged=false
+end
+end
+
+local X=aJ.Stats.MaxStamina
+if aJ.IsEnraged and aJ.Name=="Slasher"then
+local Y=tick()-(aJ.EnrageStartTime or tick())
+local Z=math.clamp(Y/6.5,0,1)
+local _=70
+X=aJ.Stats.MaxStamina+(_-aJ.Stats.MaxStamina)*Z
+end
+
+if aJ.NoobEffects then
+local Y=tick()
+aJ.BloxyColaActive=(aJ.NoobEffects.BloxyCola and Y<aJ.NoobEffects.BloxyCola)or false
+aJ.SlateskinPotionActive=(aJ.NoobEffects.SlateskinPotion and Y<aJ.NoobEffects.SlateskinPotion)or false
+aJ.GhostburgerActive=(aJ.NoobEffects.Ghostburger and Y<aJ.NoobEffects.Ghostburger)or false
+end
+
+if W then
+aJ.IsSprinting=true
+aJ.MovementState=aJ.IsInjured and"INJURED_RUN"or"RUN"
+
+if not aJ.IsStaminaFrozen then
+aJ.TimeUntilRecovery=math.clamp(aJ.TimeUntilRecovery+(aK*0.05),0.2,3)
+aJ.CurrentStamina=math.clamp(aJ.CurrentStamina-(aJ.Stats.StaminaLoss*V*aK),aJ.Stats.MinStamina,X)
+if aJ.CurrentStamina<=aJ.Stats.MinStamina then
+aJ.IsSprinting=false;aJ.StaminaPenaltyActive=true;aJ.TimeUntilRecovery=aJ.Stats.PenaltyTime
+end
+end
+else
+if aJ.IsSprinting==true then aJ.TimeUntilRecovery=math.max(aJ.TimeUntilRecovery,0.11)end
+aJ.IsSprinting=false
+aJ.MovementState=(aJ.CurrentSpeed>2)and"WALK"or"IDLE"
+
+if not aJ.IsStaminaFrozen then
+aJ.TimeUntilRecovery=math.clamp(aJ.TimeUntilRecovery-aK,0,3)
+if aJ.StaminaPenaltyActive then
+if aJ.TimeUntilRecovery<=0 then aJ.StaminaPenaltyActive=false end
+else
+if aJ.TimeUntilRecovery<=0 then aJ.CurrentStamina=math.clamp(aJ.CurrentStamina+(aJ.Stats.StaminaGain*U*aK),aJ.Stats.MinStamina,X)end
+end
+end
+end
+
+aJ.CurrentStamina=math.min(aJ.CurrentStamina,X)
+end
+
+
+
+r.ItemIcons=r.ItemIcons or(function()
+local aI={}
+for aJ,aK in ipairs{"BloxyCola","Medkit"}do
+local aL,aM=pcall(function()
+return require(d.Assets.Items[aK].Config)
+end)
+if aL and type(aM)=="table"and type(aM.Icon)=="string"then
+aI[aK]=aM.Icon
+end
+end
+return aI
+end)()
+
+function CreatePlayerTagDrawing(aI,aJ,aK,aL)
+if an[aI]then RemovePlayerTagDrawing(aI)end
+if aI:GetAttribute"Username"==u.Name then return end
+
+local function createText(aM,aN)
+local aO=r.textTag()
+aO.Visible=false;aO.Center=true;aO.Outline=true;aO.Font=2;aO.Size=aM;aO.Color=aN;aO.Text=""
+return aO
+end
+
+local aM=F.EspTextSize or 14
+local aN=math.max(8,aM-1)
+
+local aO=c:GetPlayerFromCharacter(aI)
+local aP
+
+if au then
+aP=Instance.new"Frame"
+aP.Size=UDim2.new(0,24,0,24)
+aP.BackgroundTransparency=1
+aP.Visible=false
+aP.Parent=au
+local aQ=Instance.new"ImageLabel"
+aQ.Size=UDim2.new(1,0,1,0)
+aQ.BackgroundTransparency=1
+local aR=aO and aO:GetAttribute"Device"or"Unknown"
+aQ.Image=aE[aR]or aE.Unknown
+aQ.Parent=aP
+end
+
+local aQ
+local aR,aS
+if au then
+aQ=Instance.new"Frame"
+aQ.Size=UDim2.new(0,64,0,26)
+aQ.BackgroundTransparency=1
+aQ.Visible=false
+aQ.Parent=au
+
+local function makeItemIcon(aT)
+local aU=Instance.new"ImageLabel"
+aU.Size=UDim2.new(0,26,0,26)
+aU.BackgroundTransparency=1
+aU.Image=aT or""
+aU.Visible=false
+aU.Parent=aQ
+return aU
+end
+
+aR=makeItemIcon(r.ItemIcons.BloxyCola)
+aS=makeItemIcon(r.ItemIcons.Medkit)
+end
+
+an[aI]={
+MainText=createText(aM,aJ),
+SubText=createText(aN,Color3.new(1,1,1)),
+DeviceGuiFrame=aP,
+ItemsFrame=aQ,
+ColaIcon=aR,
+MedkitIcon=aS,
+HRP=aK,
+Hum=aL,
+RealNamePlr=aO,
+RealName=aO and aO.Name or aI.Name,
+CharName=aI.Name,
+
+_lastMainText="",
+_lastSubText="",
+_lastMainPos=Vector2.zero,
+_lastSubPos=Vector2.zero,
+_lastSubColor=Color3.new(1,1,1),
+_wasStunned=false,
+_stunEndsAt=0,
+_hasCola=false,
+_hasMedkit=false
+}
+end
+
+function RemovePlayerTagDrawing(aI)
+if an[aI]then
+local aJ=an[aI]
+aJ.MainText:Remove()
+aJ.SubText:Remove()
+if aJ.DeviceGuiFrame then aJ.DeviceGuiFrame:Destroy()end
+if aJ.ItemsFrame then aJ.ItemsFrame:Destroy()end
+an[aI]=nil
+end
+
+local aJ=aq[aI]
+if aJ then
+if aJ.CrouchAttrListener then
+aJ.CrouchAttrListener:Disconnect()
+end
+if aJ.AbilityState then
+local aK=aJ.AbilityState
+if aK.Connections then for aL,aM in ipairs(aK.Connections)do aM:Disconnect()end end
+if aK.BillboardCache and aK.BillboardCache.Gui then aK.BillboardCache.Gui:Destroy()end
+end
+end
+
+aq[aI]=nil
+end
+
+local aI=function()
+local aI=F.TagsOptions or{}
+if F.PlayersTagsEsp and(aI.Stamina or aI.Velocity or aI.Abilities)then
+if not ar then
+ar=f.Heartbeat:Connect(function(aJ)
+for aK,aL in pairs(aq)do pcall(updatePlayerState,aK,aL,aJ)end
+end)
+end
+else
+if ar then ar:Disconnect();ar=nil end
+end
+end
+
+local aJ={}
+r.StunDurations=r.StunDurations or{Default=3,TwoTime=2}
+pcall(function()
+r.StunDurations.Shedletsky=tonumber(require(d.Assets.Survivors.Shedletsky.Config).SlashStunTime)or 3
+r.StunDurations.Guest1337=tonumber(require(d.Assets.Survivors.Guest1337.Config).ParryStunTime)or 2
+end)
+
+local function getPlayerStunDuration(aK)
+local aL=r.StunDurations.Default
+local aM=aK:GetAttribute"RecentAttacker"
+local aN=aM and c:FindFirstChild(tostring(aM))
+local aO=aN and aN.Character
+local aP=aO and aO.Name
+if aP=="Shedletsky"then
+aL=r.StunDurations.Shedletsky or 3
+elseif aP=="Guest1337"then
+aL=r.StunDurations.Guest1337 or 2
+elseif aP=="TwoTime"then
+aL=r.StunDurations.TwoTime or 2
+end
+if aK.Name=="Sixer"then aL*=0.75 end
+return aL
+end
+
+local aK=function(aK)
+
+if type(aK)~="number"then aK=1.6666666666666665E-2 end
+
+local aL=F.TagsOptions or{}
+local aM=aL.Abilities==true
+
+if not F.PlayersTagsEsp then
+for aN,aO in pairs(an)do
+if aO.MainText.Visible then aO.MainText.Visible=false end
+if aO.SubText.Visible then aO.SubText.Visible=false end
+if aO.DeviceGuiFrame and aO.DeviceGuiFrame.Visible then aO.DeviceGuiFrame.Visible=false end
+if aO.ItemsFrame and aO.ItemsFrame.Visible then aO.ItemsFrame.Visible=false end
+
+local aP=aq[aN]
+if aP and aP.AbilityState and aP.AbilityState.BillboardCache and aP.AbilityState.BillboardCache.Gui then
+if aP.AbilityState.BillboardCache.Gui.Enabled then
+aP.AbilityState.BillboardCache.Gui.Enabled=false
+end
+end
+end
+return
+end
+
+local aN=workspace.CurrentCamera
+local aO
+if u.Character then
+local aP=u.Character:FindFirstChild"HumanoidRootPart"
+if aP then aO=aP.Position end
+end
+
+for aP,aQ in pairs(an)do
+local aR=aQ.HRP
+local aS=aQ.Hum
+local aT=aq[aP]
+
+if not aP or not aP.Parent then
+RemovePlayerTagDrawing(aP)
+continue
+end
+
+if not aR or not aR.Parent or not aS or not aS.Parent then
+local aU=aP:FindFirstChild"HumanoidRootPart"
+local aV=aP:FindFirstChild"Humanoid"
+local aW=aP:FindFirstChild"Head"
+
+if aU and aV and aW then
+local aX=(aP.Parent.Name=="Killers")and F.EspKillerColor or F.EspSurvivorsColor
+CreatePlayerTagDrawing(aP,aX,aU,aV)
+initPlayerState(aP,aU,aW,aV)
+else
+if aQ.MainText.Visible then aQ.MainText.Visible=false end
+if aQ.SubText.Visible then aQ.SubText.Visible=false end
+if aQ.DeviceGuiFrame and aQ.DeviceGuiFrame.Visible then aQ.DeviceGuiFrame.Visible=false end
+if aQ.ItemsFrame and aQ.ItemsFrame.Visible then aQ.ItemsFrame.Visible=false end
+if aT and aT.AbilityState and aT.AbilityState.BillboardCache and aT.AbilityState.BillboardCache.Gui then
+aT.AbilityState.BillboardCache.Gui.Enabled=false
+end
+end
+continue
+end
+
+if not aQ.RealNamePlr then
+local aU=c:GetPlayerFromCharacter(aP)
+if aU then
+aQ.RealNamePlr=aU
+aQ.RealName=aU.Name
+if aQ.DeviceGuiFrame then
+local aV=aQ.DeviceGuiFrame:FindFirstChild"ImageLabel"
+if aV then
+local aW=aU:GetAttribute"Device"or"Unknown"
+aV.Image=aE[aW]or aE.Unknown
+end
+end
+end
+end
+
+local aU=aR.Position
+
+if aT and aT.AbilityState then
+local aV=aT.AbilityState
+local aW=aV.BillboardCache.Gui
+
+if not aV.Animator or not aV.Animator.Parent then
+local aX=aS:FindFirstChild"Animator"
+if aX then
+aV.Animator=aX
+if aV.Connections then
+for aY,aZ in ipairs(aV.Connections)do aZ:Disconnect()end
+end
+aV.Connections={}
+table.insert(aV.Connections,aX.AnimationPlayed:Connect(function(aY)ProcessAnimationTrack(aV,aY)end))
+end
+end
+
+if aW then aW.Enabled=aM end
+
+if aO and aM then
+local aX=(aO-aU).Magnitude
+local aY=(aX>400)and 1.0 or math.clamp(1-(aX-20)/80,0.5,1.0)
+
+if aV.BillboardCache and aV.BillboardCache.DistanceScale then
+aV.BillboardCache.DistanceScale.Scale=aY
+end
+end
+
+if aM and aS.Health>0 then
+local aX=aV.Head and(aV.Head.Transparency>=0.5)or false
+if aX and not aV.WasInvisible then
+for aY,aZ in pairs(aV.Abilities)do
+if aZ.CustomTrigger=="Invisibility"and(not aV.Timers[aY]or aV.Timers[aY]<=0)then
+aV.Timers[aY]=aZ.Cooldown
+end
+end
+end
+aV.WasInvisible=aX
+
+for aY,aZ in pairs(aV.Timers)do
+if aZ>0 then
+aV.Timers[aY]=aZ-aK
+local a_=aV.TimersUI[aY]
+if not aV.Frames[aY]then createAbilityFrame(aV,aY,aV.Abilities[aY])end
+if a_ then a_.Text=string.format("%.1f",aV.Timers[aY])end
+else
+local a_=aV.Abilities[aY]
+if not a_ or not a_.AlwaysShow then
+aV.Timers[aY]=nil
+if aV.Frames[aY]then
+aV.Frames[aY]:Destroy()
+aV.Frames[aY]=nil
+aV.TimersUI[aY]=nil
+aV.IconLabels[aY]=nil
+end
+else
+aV.Timers[aY]=nil
+if aV.TimersUI[aY]then aV.TimersUI[aY].Text=""end
+end
+end
+end
+
+for aY,aZ in pairs(aV.Abilities)do
+if aZ.AlwaysShow and not aV.Frames[aY]then
+createAbilityFrame(aV,aY,aZ)
+end
+end
+
+for aY,aZ in pairs(aV.Abilities)do
+local a_=aV.IconLabels[aY]
+if a_ and aZ.ActiveCondition then
+local a0=aT[aZ.ActiveCondition]
+a_.ImageColor3=a0 and Color3.fromRGB(255,255,0)or Color3.new(1,1,1)
+end
+end
+end
+end
+
+local aV=aU+Vector3.new(0,3,0)
+local aW,aX=aN:WorldToViewportPoint(aV)
+
+if aX then
+local aY=aU-Vector3.new(0,3.5,0)
+local aZ,a_=aN:WorldToViewportPoint(aY)
+
+local a0=""
+if aL.Name then a0=aQ.RealName end
+if aL.Role and aQ.CharName~=aQ.RealName then
+a0=a0~=""and(a0 .." | "..aQ.CharName)or aQ.CharName
+end
+
+if a0~=""then
+if aQ._lastMainText~=a0 then
+aQ.MainText.Text=a0
+aQ._lastMainText=a0
+end
+
+local U=Vector2.new(aW.X,aW.Y)
+if(aQ._lastMainPos-U).Magnitude>0.5 then
+aQ.MainText.Position=U
+aQ._lastMainPos=U
+end
+
+if not aQ.MainText.Visible then
+aQ.MainText.Visible=true
+aQ.MainText.Color=(aP.Parent.Name=="Killers")and F.EspKillerColor or F.EspSurvivorsColor
+end
+else
+if aQ.MainText.Visible then aQ.MainText.Visible=false end
+end
+
+if aQ.DeviceGuiFrame then
+if aL.Device then
+aQ.DeviceGuiFrame.Position=UDim2.new(0,aW.X-12,0,aW.Y-85)
+if not aQ.DeviceGuiFrame.Visible then aQ.DeviceGuiFrame.Visible=true end
+else
+if aQ.DeviceGuiFrame.Visible then aQ.DeviceGuiFrame.Visible=false end
+end
+end
+
+if a_ then
+table.clear(aJ)
+local U=""
+local V=false
+local W=aP:GetAttribute"Stunned"
+local X=aL.Stunned==true and(W==true
+or(type(W)=="number"and W>0))
+
+if X then
+if not aQ._wasStunned then
+aQ._stunEndsAt=os.clock()+(type(W)=="number"
+and W or getPlayerStunDuration(aP))
+end
+aQ._wasStunned=true
+local Y=math.max(0,aQ._stunEndsAt-os.clock())
+table.insert(aJ,string.format("[STUNNED %.1fs]",Y))
+else
+aQ._wasStunned=false
+aQ._stunEndsAt=0
+end
+
+if aL.Distance and aO then
+table.insert(aJ,string.format("%.1f m",(aO-aU).Magnitude))
+end
+
+if aL.Health then
+table.insert(aJ,"HP: "..math.floor(aS.Health).."/"..math.floor(aS.MaxHealth))
+end
+
+if aQ.ItemsFrame then
+
+if aL.Items then
+if not aQ._itemsAt or os.clock()>=aQ._itemsAt then
+aQ._itemsAt=os.clock()+0.5
+local Y=aQ.RealNamePlr or c:GetPlayerFromCharacter(aP)
+local Z=Y and Y:FindFirstChild"Backpack"
+local _,a1=false,false
+local function scan(a2)
+if not a2 then return end
+for a3,a4 in ipairs(a2:GetChildren())do
+if a4:IsA"Tool"then
+if a4.Name=="BloxyCola"then _=true
+elseif a4.Name=="Medkit"then a1=true end
+end
+end
+end
+scan(Z)
+scan(aP)
+aQ._hasCola=_
+aQ._hasMedkit=a1
+end
+
+if aQ._hasCola or aQ._hasMedkit then
+aQ.ItemsFrame.Position=UDim2.new(0,aW.X+14,0,aW.Y-92)
+local a1=0
+if aQ.ColaIcon then
+aQ.ColaIcon.Visible=aQ._hasCola
+if aQ._hasCola then
+aQ.ColaIcon.Position=UDim2.new(0,a1,0,0)
+a1+=28
+end
+end
+if aQ.MedkitIcon then
+aQ.MedkitIcon.Visible=aQ._hasMedkit
+if aQ._hasMedkit then
+aQ.MedkitIcon.Position=UDim2.new(0,a1,0,0)
+end
+end
+if not aQ.ItemsFrame.Visible then aQ.ItemsFrame.Visible=true end
+else
+if aQ.ItemsFrame.Visible then aQ.ItemsFrame.Visible=false end
+if aQ.ColaIcon and aQ.ColaIcon.Visible then aQ.ColaIcon.Visible=false end
+if aQ.MedkitIcon and aQ.MedkitIcon.Visible then aQ.MedkitIcon.Visible=false end
+end
+else
+if aQ.ItemsFrame.Visible then aQ.ItemsFrame.Visible=false end
+if aQ.ColaIcon and aQ.ColaIcon.Visible then aQ.ColaIcon.Visible=false end
+if aQ.MedkitIcon and aQ.MedkitIcon.Visible then aQ.MedkitIcon.Visible=false end
+end
+end
+
+if aT then
+if aL.Stamina then
+local a1=aT.IsStaminaFrozen and" [FROZEN]"or""
+local a2="STM: "..math.floor(aT.CurrentStamina).."/"..math.floor(aT.Stats.MaxStamina)..a1
+table.insert(aJ,a2)
+V=(aT.CurrentStamina<20 or aT.StaminaPenaltyActive)
+end
+
+if aL.Velocity then
+U="["..(aT.StaminaPenaltyActive and"TIRED"or aT.MovementState).."] "..math.floor(aT.DisplaySpeed).." m/s"
+end
+end
+
+local a1=table.concat(aJ," | ")
+if U~=""then
+a1=a1~=""and(a1 .."\n"..U)or U
+end
+
+if a1~=""then
+if aQ._lastSubText~=a1 then
+aQ.SubText.Text=a1
+aQ._lastSubText=a1
+end
+
+local a2=Vector2.new(aZ.X,aZ.Y)
+if(aQ._lastSubPos-a2).Magnitude>0.5 then
+aQ.SubText.Position=a2
+aQ._lastSubPos=a2
+end
+
+local a3=(X or(V and not aL.Velocity))
+and Color3.fromRGB(255,50,50)or Color3.new(1,1,1)
+if aQ._lastSubColor~=a3 then
+aQ.SubText.Color=a3
+aQ._lastSubColor=a3
+end
+
+if not aQ.SubText.Visible then aQ.SubText.Visible=true end
+else
+if aQ.SubText.Visible then aQ.SubText.Visible=false end
+end
+else
+if aQ.SubText.Visible then aQ.SubText.Visible=false end
+end
+else
+if aQ.MainText.Visible then aQ.MainText.Visible=false end
+if aQ.SubText.Visible then aQ.SubText.Visible=false end
+if aQ.DeviceGuiFrame and aQ.DeviceGuiFrame.Visible then aQ.DeviceGuiFrame.Visible=false end
+end
+end
+end
+
+
+
+function StopESPSystem()
+am=false
+
+if as then as:Disconnect();as=nil end
+aI()
+
+for aL,aM in ipairs(at)do aM:Disconnect()end
+at={}
+
+for aL,aM in pairs(an)do RemovePlayerTagDrawing(aL)end
+aq={}
+
+if au then au:Destroy();au=nil end
+if av then av:Destroy();av=nil end
+end
+
+function StartESPSystem()
+if am then return end
+am=true
+
+if not au then
+au=r.findOrCreateGui("ForsakenDeviceESP","ScreenGui")
+au.Name="ForsakenDeviceESP"
+au.DisplayOrder=10
+end
+
+if not av then
+av=r.findOrCreateGui("ForsakenAbilityESP","Folder")
+av.Name="ForsakenAbilityESP"
+end
+
+local function addPlayer(aL)
+task.spawn(function()
+if aL:IsA"Model"then
+local aM=aL:WaitForChild("HumanoidRootPart",10)
+local aN=aL:WaitForChild("Humanoid",10)
+local aO=aL:WaitForChild("Head",10)
+
+if aM and aN and aL.Parent then
+local aP=(aL.Parent.Name=="Killers")and F.EspKillerColor or F.EspSurvivorsColor
+CreatePlayerTagDrawing(aL,aP,aM,aN)
+initPlayerState(aL,aM,aO,aN)
+end
+end
+end)
+end
+
+local function scan(aL)
+if not aL then return end
+for aM,aN in ipairs(aL:GetChildren())do addPlayer(aN)end
+table.insert(at,aL.ChildAdded:Connect(addPlayer))
+table.insert(at,aL.ChildRemoved:Connect(RemovePlayerTagDrawing))
+end
+
+local aL=workspace:WaitForChild("Players",5)
+if aL then
+scan(aL:WaitForChild("Survivors",5))
+scan(aL:WaitForChild("Killers",5))
+end
+
+if as then as:Disconnect()end
+as=f.RenderStepped:Connect(aK)
+
+aI()
+end
+
+aj:AddToggle{
+Name="Threat Warning",
+Description="Warns about killer abilities",
+Default=F.ThreatWarning,
+Callback=function(aL)
+F.ThreatWarning=aL
+if aL and not am then StartESPSystem()end
+if not aL then
+r.ThreatWarningToken+=1
+for aM,aN in ipairs{al(),e}do
+local aO=aN:FindFirstChild"tuananhsakenThreatWarning"
+if aO then aO:Destroy()end
+end
+if r.ThreatCleanupConnection then
+r.ThreatCleanupConnection:Disconnect()
+r.ThreatCleanupConnection=nil
+end
+end
+end
+}
+
+aj:AddToggle{
+Name='Players Tags',
+Callback=function(aL)
+F.PlayersTagsEsp=aL
+if aL then
+if not am then StartESPSystem()end
+else
+StopESPSystem()
+end
+aI()
+end
+}
+
+aj:AddDropdown{
+Name="Tags Settings",
+Options={'Name','Role','Health','Distance','Stamina','Velocity','Stunned','Device','Abilities','Items'},
+Multi=true,
+Default={Name=true},
+Callback=function(aL)
+F.TagsOptions=aL
+aI()
+end
+}
+
+aj:AddColorPicker{
+Name="Killer color",
+Default=Color3.new(1,0,0),
+Callback=function(aL)
+F.EspKillerColor=aL
+killerEspColorUpdate()
+end
+}
+
+aj:AddColorPicker{
+Name="Killer supports color",
+Description="PizzaDelivery,1x1x1x1Zombie",
+Default=F.EspKillerSupportColor,
+Callback=function(aL)
+F.EspKillerSupportColor=aL
+killerSupportsEspColorUpdate()
+end
+}
+
+aj:AddColorPicker{
+Name="survivors color",
+Default=Color3.new(0,1,0),
+Callback=function(aL)
+F.EspSurvivorsColor=aL
+survivorsEspColorUpdate()
+end
+}
+end
+do
+
+local aq={}
+
+local ar,as
+local at={}
+local au={}
+local av=0
+local aw=0.15
+local ax=Color3.fromRGB(255,185,45)
+local ay=4
+local az=0.8
+local aA=650
+local aB=Vector3.new(0,0,-2)
+
+local aC={c00lkidd=
+{},
+["1x1x1x1"]={
+MassInfection={
+Windup=1.7,
+SpeedKey="MassInfectionShockwaveSpeed",Speed=104,
+LifetimeKey="MassInfectionShockwaveLifetime",Lifetime=6,
+Animation="99050723653468",TemplateKey="ShockwaveTemplate",
+},
+Entanglement={
+Windup=0.75,
+SpeedKey="EntanglementSpeed",Speed=125,
+LifetimeKey="EntanglementLifetime",Lifetime=1,
+Animation="133272604443790",TemplateKey="SwordsTemplate",
+},
+},
+}
+
+
+local function animationIds(aD,aE)
+aE=aE or{}
+if typeof(aD)=="Instance"and aD:IsA"Animation"then
+aD=aD.AnimationId
+end
+if type(aD)=="string"or type(aD)=="number"then
+local aF=tostring(aD):match"%d+"
+if aF then aE[aF]=true end
+elseif type(aD)=="table"then
+
+animationIds(aD.AnimationId or aD.Id or aD.ID,aE)
+for aF,aG in ipairs(aD)do animationIds(aG,aE)end
+end
+return aE
+end
+
+local function templateSize(aD)
+if typeof(aD)~="Instance"then return nil end
+if not aD:IsA"BasePart"and not aD:IsA"Model"then return nil end
+
+
+local aE=aD:GetPivot()
+local aF=Vector3.new(math.huge,math.huge,math.huge)
+local aG=Vector3.new(-math.huge,-math.huge,-math.huge)
+local aH=false
+local aI=aD:IsA"BasePart"and{aD}or aD:GetDescendants()
+for aJ,aK in ipairs(aI)do
+if aK:IsA"BasePart"then
+local aL=aE:ToObjectSpace(aK.CFrame)
+local aM=aK.Size*0.5
+for aN=-1,1,2 do
+for aO=-1,1,2 do
+for aP=-1,1,2 do
+local aQ=aL:PointToWorldSpace(Vector3.new(aM.X*aN,aM.Y*aO,aM.Z*aP))
+aF=Vector3.new(math.min(aF.X,aQ.X),math.min(aF.Y,aQ.Y),math.min(aF.Z,aQ.Z))
+aG=Vector3.new(math.max(aG.X,aQ.X),math.max(aG.Y,aQ.Y),math.max(aG.Z,aQ.Z))
+aH=true
+end
+end
+end
+end
+end
+if aH then return aG-aF,(aG+aF)*0.5 end
+return nil
+end
+
+local function destroyVisual(aD)
+if aD.Part then aD.Part:Destroy()end
+aD.Part,aD.Box=nil,nil
+end
+
+local function draw(aD,aE,aF)
+local aG=(aF-aE).Magnitude
+if aG<0.01 then destroyVisual(aD);return end
+if not aD.Part then
+local aH=Instance.new"Part"
+aH.Name="EstimatedWindup"
+aH.Anchored=true
+aH.CanCollide=false
+aH.CanQuery=false
+aH.CanTouch=false
+aH.CastShadow=false
+aH.Transparency=1
+aH.Parent=as
+local aI=Instance.new"BoxHandleAdornment"
+aI.Name="ApproximateDirection"
+aI.Adornee=aH
+aI.AlwaysOnTop=true
+aI.ZIndex=10
+aI.Color3=aD.Color or ax
+aI.Transparency=0.45
+aI.Parent=aH
+aD.Part,aD.Box=aH,aI
+end
+local aH=Vector3.yAxis
+local aI=(aF-aE)/aG
+if math.abs(aI:Dot(aH))>0.99 then aH=Vector3.xAxis end
+aD.Part.Size=Vector3.new(aD.Width,aD.Height,aG)
+aD.Part.CFrame=CFrame.lookAt(aE,aF,aH)
+*CFrame.new(0,0,-aG/2)
+aD.Box.Size=aD.Part.Size
+end
+
+local function clearCat(aD)
+for aE,aF in ipairs(aD.Visuals)do destroyVisual(aF)end
+table.clear(aD.Visuals)
+aD.Line,aD.Ring,aD.Trail=nil,nil,nil
+aD.LastPosition,aD.LastTrail=nil,nil
+aD.Started,aD.Velocity,aD.Phase=nil,nil,nil
+end
+
+local function catVisual(aD,aE,aF)
+local aG={Width=aF,Height=aF,Color=aE}
+table.insert(aD.Visuals,aG)
+return aG
+end
+
+local function drawCatRing(aD,aE)
+if not aD.Ring then
+aD.Ring={}
+for aF=1,40 do
+aD.Ring[aF]=catVisual(aD,Color3.fromRGB(255,155,45),0.22)
+end
+end
+for aF=1,40 do
+local aG=(aF-1)*math.pi*2/40
+local aH=aF*math.pi*2/40
+draw(aD.Ring[aF],aE+Vector3.new(math.cos(aG),0,math.sin(aG))*aD.Radius,
+aE+Vector3.new(math.cos(aH),0,math.sin(aH))*aD.Radius)
+end
+end
+
+local function updateCat(aD,aE,aF,aG,aH,aI)
+if not aF or not aF:IsA"BasePart"or not aG or aG.Health<=0
+or not aE:IsDescendantOf(workspace)then clearCat(aD);return end
+local aJ,aK,aL
+for aM,aN in ipairs(aH)do
+local aO=aN.Animation and tostring(aN.Animation.AnimationId):match"%d+"
+if aO and aN.IsPlaying and aN.WeightTarget>0 then
+if aD.StartIds[aO]then aJ=aN end
+if aD.LoopIds[aO]then aK=aN end
+if aD.EndIds[aO]then aL=aN end
+end
+end
+if aL or not(aJ or aK)then clearCat(aD);return end
+local aM=aK and"Moving"or"Windup"
+if aD.Phase and aD.Phase~=aM then clearCat(aD)end
+aD.Phase=aM
+local aN=aF.Position
+
+local aO=aG.HipHeight+aF.Size.Y*0.5-0.12
+local function floorPoint(aP)
+return aP-Vector3.new(0,aO,0)
+end
+local aP=aF.CFrame.LookVector*Vector3.new(1,0,1)
+if aP.Magnitude<0.001 then aP=Vector3.new(0,0,-1)else aP=aP.Unit end
+if not aD.Line then aD.Line=catVisual(aD,ax,0.45)end
+if aM=="Windup"then
+if aJ.TimePosition<=aD.Windup+0.2 then
+local aQ=au[aD.CacheKey]or math.max(0,aG.WalkSpeed)
+local aR=math.min(aA,aQ*aD.Duration)
+local aS=aN+aP*aR
+draw(aD.Line,floorPoint(aN),floorPoint(aS))
+drawCatRing(aD,floorPoint(aS))
+else
+for aQ,aR in ipairs(aD.Visuals)do destroyVisual(aR)end
+end
+return
+end
+local aQ=os.clock()
+if not aD.Started then
+
+aD.Started=aQ-math.min(aK.TimePosition,aD.Duration)
+aD.LastPosition=aN
+aD.LastTrail=aN
+aD.LastSample=aQ
+aD.Trail={}
+aD.SpeedSamples={}
+aD.SpeedSampleTime=aQ
+end
+local aR=aQ-aD.Started
+if aR>aD.Duration+0.3 then
+
+for aS,aT in ipairs(aD.Visuals)do destroyVisual(aT)end
+return
+end
+local aS=aF.AssemblyLinearVelocity*Vector3.new(1,0,1)
+if aI>0 and aI<=0.2 and aD.LastPosition then
+local aT=(aN-aD.LastPosition)*Vector3.new(1,0,1)/aI
+if aT.Magnitude>0.5 then aS=aT end
+end
+aD.LastPosition=aN
+
+if aS.Magnitude>500 then
+for aT,aU in ipairs(aD.Visuals)do destroyVisual(aU)end
+aD.Started=aQ-aD.Duration-1
+return
+end
+local aT=1-math.exp(-12*math.max(aI,0))
+aD.Velocity=aD.Velocity and aD.Velocity:Lerp(aS,aT)or aS
+local aU=math.max(0,aD.Duration-aR)
+local aV=aN+aD.Velocity*aU
+draw(aD.Line,floorPoint(aN),floorPoint(aV))
+drawCatRing(aD,floorPoint(aV))
+
+if aR>=0.2 and aR<aD.Duration-0.1 and aQ-aD.SpeedSampleTime>=0.05 then
+aD.SpeedSampleTime=aQ
+local aW=aD.Velocity.Magnitude
+if aW>1 and aW<500 then
+table.insert(aD.SpeedSamples,aW)
+if#aD.SpeedSamples>=5 then
+local aX=table.clone(aD.SpeedSamples)
+table.sort(aX)
+au[aD.CacheKey]=aX[math.ceil(#aX*0.7)]
+end
+end
+end
+if aQ-aD.LastSample>=0.05 and(aN-aD.LastTrail).Magnitude>=0.6 then
+if#aD.Trail<80 then
+local aW=catVisual(aD,Color3.fromRGB(90,205,255),0.3)
+table.insert(aD.Trail,aW)
+draw(aW,floorPoint(aD.LastTrail),floorPoint(aN))
+end
+aD.LastTrail=aN
+aD.LastSample=aQ
+end
+end
+
+local function clearExtra(aD)
+for aE,aF in ipairs(aD.Visuals)do destroyVisual(aF)end
+table.clear(aD.Visuals)
+aD.ChargeStart,aD.DashStart=nil,nil
+aD.Accum=0
+end
+
+local function extraVisual(aD,aE,aF,aG)
+local aH=aD.Visuals[aE]
+if not aH then
+aH={Color=ax}
+aD.Visuals[aE]=aH
+end
+aH.Width,aH.Height=aF,aG
+return aH
+end
+
+local function updateExtra(aD,aE,aF,aG,aH,aI)
+if not aF or not aF:IsA"BasePart"or not aG or aG.Health<=0
+or not aE:IsDescendantOf(workspace)then clearExtra(aD);return end
+local aJ,aK,aL,aM=false
+for aN,aO in ipairs(aH)do
+local aP=aO.Animation and tostring(aO.Animation.AnimationId):match"%d+"
+if aP and aO.IsPlaying and aO.WeightTarget>0 then
+if aD.Ids[aP]then aK=aO end
+if aD.StartIds and aD.StartIds[aP]then aL=aO end
+if aD.LoopIds and aD.LoopIds[aP]then aM=aO end
+if aD.StopIds and aD.StopIds[aP]then aJ=true end
+end
+end
+if aJ or not aK or(aD.Kind=="Sixer"and aE:GetAttribute"PursuitState"=="Cancelled")then
+clearExtra(aD);return
+end
+if aD.Kind=="Chance"and aK.TimePosition>=0.9 then
+clearExtra(aD);return
+end
+if aD.Kind=="JohnDoe"and aK.TimePosition>=3.6 then
+clearExtra(aD);return
+end
+if aD.Kind=="Sixer"and not aD.ChargeStart then
+aD.ChargeStart=os.clock()-(aL and aL.TimePosition or aK.TimePosition)
+end
+aD.Accum=aD.Accum+aI
+if aD.Accum<3.333333333333333E-2 then return end
+aD.Accum=0
+local aN=aE.PrimaryPart or aF
+local aO=aN.CFrame.LookVector
+local aP=aN.Position
+if aD.Kind=="Chance"then
+draw(extraVisual(aD,1,aD.Width,aD.Width),aP,aP+aO*aD.Range)
+elseif aD.Kind=="Sixer"then
+
+local aQ=aO*Vector3.new(1,0,1)
+if aQ.Magnitude<0.001 then aQ=Vector3.new(0,0,-1)end
+aQ=aQ.Unit
+local aR=math.clamp(os.clock()-aD.ChargeStart,aD.Hold.Min,aD.Hold.Max)
+local aS=(aD.BaseSpeed+(aD.MaxSpeed-aD.BaseSpeed)
+*(aR/math.max(0.001,aD.Hold.Max)))*aD.Speed
+local aT=math.clamp(aS*aD.Length,0,aA)
+local aU=aE:FindFirstChild"CollisionHitbox"
+local aV=aU and aU:IsA"BasePart"and aU.Size.Y/1.6
+or aG.HipHeight+aF.Size.Y*0.5
+local aW=aP-Vector3.new(0,aV,0)
+local aX=aW+aQ*aT
+draw(extraVisual(aD,1,0.6*ay,0.25*ay),aW,aX)
+
+local aY=aQ:Cross(Vector3.yAxis)
+draw(extraVisual(aD,2,0.2,0.2),aX-aY*2,aX+aY*2)
+draw(extraVisual(aD,3,0.2,0.2),aX-aQ*2,aX+aQ*2)
+elseif aD.Kind=="c00lkidd"then
+local aQ=aD.Duration
+local aR=aO*Vector3.new(1,0,1)
+if aM then
+if not aD.DashStart then
+aD.DashStart=os.clock()-math.min(aM.TimePosition,aD.Duration)
+end
+aQ=math.max(0,aD.Duration-(os.clock()-aD.DashStart))
+local aS=aN.AssemblyLinearVelocity*Vector3.new(1,0,1)
+if aS.Magnitude>1 then aR=aS.Unit end
+elseif aD.DashStart or aK.TimePosition>aD.Windup+0.25 then
+for aS,aT in ipairs(aD.Visuals)do destroyVisual(aT)end
+return
+end
+if aQ<=0 then
+for aS,aT in ipairs(aD.Visuals)do destroyVisual(aT)end
+return
+end
+if aR.Magnitude<0.001 then aR=Vector3.new(0,0,-1)end
+aR=aR.Unit
+local aS=aP+aR*math.min(aA,aD.Speed*aQ)
+
+local aT=workspace:Raycast(aP,aS-aP,aD.Raycast)
+if aT then aS=aT.Position end
+draw(extraVisual(aD,1,4,4),aP,aS)
+else
+local aQ=aO*Vector3.new(1,0,1)
+if aQ.Magnitude<0.001 then aQ=Vector3.new(0,0,-1)end
+aQ=aQ.Unit
+
+for aR=1,aD.Count do
+local aS=aP+aQ*(aD.Spacing*aR)
+local aT=workspace:Raycast(aS+Vector3.new(0,12,0),Vector3.new(0,-80,0),aD.Raycast)
+if aT then
+aS=Vector3.new(aS.X,aT.Position.Y+aD.Size.Y/2,aS.Z)
+else
+aS=aS-Vector3.new(0,aG.HipHeight+aF.Size.Y/2-aD.Size.Y/2,0)
+end
+draw(extraVisual(aD,aR,aD.Size.X,aD.Size.Y),
+aS-aQ*aD.Size.Z/2,aS+aQ*aD.Size.Z/2)
+end
+end
+end
+
+function r.resolvedVisualizerAnimationIds(aD,aE,aF,aG)
+local aH=animationIds(aE and aE.Animations and aE.Animations[aF])
+if not next(aH)then aH=animationIds(aD.Animations and aD.Animations[aF])end
+if not next(aH)and aG then aH[aG]=true end
+return aH
+end
+
+function r.visualRaycastParams(aD)
+local aE=RaycastParams.new()
+aE.FilterType=Enum.RaycastFilterType.Exclude
+local aF=workspace:FindFirstChild"Players"
+aE.FilterDescendantsInstances=aF and{aD,aF}or{aD}
+aE.RespectCanCollide=true
+return aE
+end
+
+local function configureExtra(aD,aE,aF)
+local aG=(aD=="JohnDoe"or aD=="JoshDoe")and"JohnDoe"or aD
+if aG~="Chance"and aG~="Sixer"and aG~="JohnDoe"and aG~="c00lkidd"then return nil end
+local function value(aH,aI)
+local aJ=aF and aF[aH]
+if aJ==nil then aJ=aE[aH]end
+if aJ==nil then return aI end
+return aJ
+end
+local aH={Kind=aG,Visuals={},Accum=0}
+if aG=="Chance"then
+aH.Ids=r.resolvedVisualizerAnimationIds(aE,aF,"AimGun","133491532453922")
+aH.StopIds={}
+for aI,aJ in ipairs{"GunFire","GunFail","GunExplode"}do
+for aK in pairs(r.resolvedVisualizerAnimationIds(aE,aF,aJ))do aH.StopIds[aK]=true end
+end
+aH.Width=value("ShootHitboxSize",2.5)
+aH.Range=value("ShootHitboxRange",90)
+elseif aG=="Sixer"then
+aH.StartIds=r.resolvedVisualizerAnimationIds(aE,aF,"DemonicPursuitStart","133363345661032")
+aH.Ids=table.clone(aH.StartIds)
+for aI in pairs(r.resolvedVisualizerAnimationIds(aE,aF,"DemonicPursuitLoop","128414736976503"))do aH.Ids[aI]=true end
+aH.StopIds=r.resolvedVisualizerAnimationIds(aE,aF,"DemonicPursuitLunge","139309647473555")
+aH.Hold=value("PursuitHold",NumberRange.new(0.6,1.25))
+aH.BaseSpeed=value("PursuitBaseSpeed",7)
+aH.MaxSpeed=value("PursuitMaxSpeed",17)
+aH.Speed=value("Speed",9)
+aH.Length=value("PursuitLength",0.8)
+elseif aG=="c00lkidd"then
+aH.Ids=r.resolvedVisualizerAnimationIds(aE,aF,"WalkspeedOverrideStart","98456918873918")
+aH.LoopIds=r.resolvedVisualizerAnimationIds(aE,aF,"WalkspeedOverrideLoop","106776364623742")
+for aI in pairs(aH.LoopIds)do aH.Ids[aI]=true end
+aH.StopIds={}
+for aI,aJ in ipairs{"WalkspeedOverrideHit","WalkspeedOverrideMiss",
+"WalkspeedOverrideDuration","WalkspeedOverrideCollide"}do
+for aK in pairs(r.resolvedVisualizerAnimationIds(aE,aF,aJ))do aH.StopIds[aK]=true end
+end
+aH.Speed=value("WalkspeedOverrideSpeed",90)
+aH.Duration=value("WalkspeedOverrideDuration",1.34)
+aH.Windup=value("WalkspeedOverrideWindup",0.5)
+aH.Raycast=r.visualRaycastParams(as)
+else
+aH.Ids=r.resolvedVisualizerAnimationIds(aE,aF,"CorruptEnergy","127172483138092")
+aH.Size=value("SpikeHitboxSize",Vector3.new(11,5,5))
+aH.Spacing=value("DistanceBetweenSpikes",4)
+
+aH.Count=math.clamp(math.floor(value("SpikeAmount",31)),0,64)
+aH.Raycast=r.visualRaycastParams(as)
+end
+return aH
+end
+
+local function removeCharacter(aD)
+local aE=at[aD]
+if not aE then return end
+for aF,aG in pairs(aE.Abilities)do destroyVisual(aG)end
+if aE.Cat then clearCat(aE.Cat)end
+if aE.Extra then clearExtra(aE.Extra)end
+at[aD]=nil
+end
+
+local function register(aD,aE,aF)
+local aG=aC[aE]or((aE=="Nosferatu"or aE=="Chance"or aE=="Sixer"or aE=="JohnDoe"or aE=="JoshDoe")and{})
+if not aG then return end
+local aH=aE=="Chance"and"Survivors"or"Killers"
+local aI=ao{aH,aE,"Config"}
+if not aI then return end
+local aJ=aF~=""and ao{"Skins",aH,aE,aF,"Config"}or nil
+if aF~=""and not aJ then return end
+local aK={Name=aE,Skin=aF,Abilities={}}
+if aE=="Nosferatu"then
+local function number(aL,aM)
+local aN=aJ and aJ.Spire and aJ.Spire[aL]
+if aN==nil then aN=aI.Spire and aI.Spire[aL]end
+return type(aN)=="number"and math.max(0,aN)or aM
+end
+aK.Cat={
+CacheKey=aE..":"..aF,
+StartIds=r.resolvedVisualizerAnimationIds(aI,aJ,"SpireStart","72186169160926"),
+LoopIds=r.resolvedVisualizerAnimationIds(aI,aJ,"SpireLoop","103995840833619"),
+EndIds=r.resolvedVisualizerAnimationIds(aI,aJ,"SpireEnd","88612618621871"),
+Windup=number("Windup",0.75),Duration=number("Duration",1.25),
+Radius=number("ExplosionRadius",17.5),Visuals={},
+}
+end
+aK.Extra=configureExtra(aE,aI,aJ)
+for aL,aM in pairs(aG)do
+local aN=aJ and aJ.Animations
+local aO=aI.Animations
+local aP=aM.AnimKey or aL
+local aQ=animationIds(aN and aN[aP])
+if not next(aQ)then
+aQ=animationIds(aO and aO[aP])
+end
+if not next(aQ)then aQ[aM.Animation]=true end
+local aR=aJ and aJ.Instances
+local aS=aI.Instances
+local aT=(aR and aR[aM.TemplateKey])
+or(aS and aS[aM.TemplateKey])
+local aU,aV=templateSize(aT)
+local aW=(aM.SpeedKey and((aJ and aJ[aM.SpeedKey])or aI[aM.SpeedKey]))or aM.Speed
+local aX=(aM.LifetimeKey and((aJ and aJ[aM.LifetimeKey])or aI[aM.LifetimeKey]))or aM.Lifetime
+local aY=(aM.WindupKey and((aJ and aJ[aM.WindupKey])or aI[aM.WindupKey]))or aM.Windup
+local aZ=aM.DisplayDistance
+if not aZ and type(aW)=="number"and type(aX)=="number"then aZ=aW*aX end
+if type(aZ)=="number"then
+aK.Abilities[aL]={
+Ids=aQ,
+Width=aU and math.max(0.05,aU.X)or az,
+Height=aU and math.max(0.05,aU.Y)or az,
+Center=aV or Vector3.zero,
+Windup=aY,
+Distance=math.clamp(aZ,0,aA),
+}
+end
+end
+at[aD]=aK
+end
+
+local function scan()
+local aD=workspace:FindFirstChild"Players"
+local aE=aD and aD:FindFirstChild"Killers"
+local aF=aD and aD:FindFirstChild"Survivors"
+for aG,aH in pairs(at)do
+local aI=aG:GetAttribute"CharacterName"or aG.Name
+local aJ=aG:GetAttribute"SkinName"or""
+if not aG.Parent or(aG.Parent~=aE and aG.Parent~=aF)
+or aI~=aH.Name or aJ~=aH.Skin then removeCharacter(aG)end
+end
+local function scanFolder(aG)
+if not aG then return end
+for aH,aI in ipairs(aG:GetChildren())do
+if aI:IsA"Model"and not at[aI]then
+register(aI,aI:GetAttribute"CharacterName"or aI.Name,
+aI:GetAttribute"SkinName"or"")
+end
+end
+end
+scanFolder(aE)
+scanFolder(aF)
+end
+
+function aq.SetEnabled(aD)
+if ar then ar:Disconnect();ar=nil end
+for aE in pairs(at)do removeCharacter(aE)end
+if as then as:Destroy();as=nil end
+if not aD then return end
+as=Instance.new"Folder"
+as.Name="ProjectileWindupPreview"
+as.Parent=workspace
+av=aw
+ar=f.Heartbeat:Connect(function(aE)
+av=av+aE
+if av>=aw then av=0;scan()end
+for aF,aG in pairs(at)do
+local aH=aF:FindFirstChildOfClass"Humanoid"
+local aI=aF:FindFirstChild"HumanoidRootPart"
+local aJ=aH and aH:FindFirstChildOfClass"Animator"
+local aK=aF:IsDescendantOf(workspace)and aH and aH.Health>0
+local aL=aJ and aJ:GetPlayingAnimationTracks()or{}
+if aG.Cat then updateCat(aG.Cat,aF,aI,aH,aL,aE)end
+if aG.Extra then updateExtra(aG.Extra,aF,aI,aH,aL,aE)end
+local aM={}
+if aK and aI and aI:IsA"BasePart"and aJ then
+for aN,aO in ipairs(aL)do
+local aP=aO.Animation
+local aQ=aP and tostring(aP.AnimationId):match"%d+"
+if aQ and aO.IsPlaying then
+for aR,aS in pairs(aG.Abilities)do
+
+
+if aS.Ids[aQ]and aO.TimePosition<aS.Windup then
+aM[aR]=true
+end
+end
+end
+end
+end
+for aN,aO in pairs(aG.Abilities)do
+if aM[aN]then
+local aP=Vector3.new(aO.Center.X,aO.Center.Y,0)
+local aQ=aI.CFrame:PointToWorldSpace(aB+aP)
+draw(aO,aQ,aQ+aI.CFrame.LookVector*aO.Distance)
+else
+destroyVisual(aO)
+end
+end
+end
+end)
+end
+
+
+
+
+
+
+aj:AddSection"Projectiles"
+
+local aD
+local aE={}
+
+local aF=Color3.fromRGB(255,0,0)
+local aG=3
+local aH=0.8
+local aI=3
+
+local function cleanUpESP()
+for aJ,aK in pairs(aE)do
+if type(aK)=="table"and aK.Part then
+aK.Part:Destroy()
+end
+end
+table.clear(aE)
+end
+
+aj:AddToggle{
+Name='Projectile ESP',
+Callback=function(aJ)
+aq.SetEnabled(aJ)
+if aJ then
+local aK,aL=pcall(function()
+return require(d.Systems.Player.Game.ProjectileReplication)
+end)
+local aM,aN=pcall(function()
+return require(d.Modules.Gameplay.PredictProjectile)
+end)
+if not(aK and aM and aL and aN)then return end
+
+if aD then aD:Disconnect()end
+if type(cleanUpESP)=="function"then cleanUpESP()end
+
+local aO=pairs
+local aP=type
+local aQ=math.max
+local aR=Vector3.new
+local aS=Vector3.zero
+local aT=CFrame.new
+local aU=CFrame.lookAt
+
+local function getProjectileThickness(aV)
+local aW=aV.Model
+if aW then
+if aW:IsA"Model"then
+local aX=aW:GetExtentsSize()
+return aQ(aX.X,aX.Y)
+elseif aW:IsA"BasePart"then
+return aQ(aW.Size.X,aW.Size.Y)
+end
+end
+return aH or 1
+end
+
+local function drawSingleHighlight(aV)
+local aW=aV.InitialCFrame.Position
+local aX=aV.InitialVelocity
+local aY=aV.Gravity or 0
+local aZ=getProjectileThickness(aV)
+
+local a_=aN:FindLeadShot(aW,aX,aX.Magnitude,aW,aS,aY)
+
+if not a_ or a_==aW then
+local a0=aG or 1
+a_=aW+(aX*a0)+aR(0,aY*0.5*(a0*a0),0)
+end
+
+local a0=(a_-aW).Magnitude
+
+local a1=Instance.new"Part"
+a1.Name="ESP_Line_"..tostring(aV.UUID or"Unknown")
+a1.Anchored=true
+a1.CanCollide=false
+a1.CanQuery=false
+a1.CanTouch=false
+a1.CastShadow=false
+a1.Size=aR(aZ,aZ,a0)
+a1.CFrame=aU(aW,a_)*aT(0,0,-a0*0.5)
+a1.Material=Enum.Material.Plastic
+a1.Color=aF or Color3.new(1,0,0)
+a1.Transparency=0.5
+a1.Parent=workspace
+
+local a2=Instance.new"BoxHandleAdornment"
+a2.Size=a1.Size
+a2.AlwaysOnTop=true
+a2.ZIndex=10
+a2.Color3=aF or Color3.new(1,0,0)
+a2.Transparency=0.4
+a2.Adornee=a1
+a2.CFrame=aT()
+a2.Parent=a1
+
+return a1,a2,a_,aZ
+end
+
+aD=f.Heartbeat:Connect(function(aV)
+
+local aW=aL.Projectiles
+
+if not aW then return end
+
+for aX,aY in aO(aW)do
+if aE[aX]==nil and aY.InitialCFrame and aY.InitialVelocity then
+local aZ,a_,a0,a1=drawSingleHighlight(aY)
+
+aE[aX]={
+Part=aZ,
+Highlight=a_,
+Age=0,
+StartPos=aY.InitialCFrame.Position,
+Velocity=aY.InitialVelocity,
+Gravity=aY.Gravity or 0,
+EndPos=a0,
+Thickness=a1
+}
+end
+end
+
+for aX,aY in aO(aE)do
+if aP(aY)=="table"then
+local aZ=aY.Age+aV
+aY.Age=aZ
+local a_=aW[aX]
+
+local a0=aY.Part
+
+if not a_ or a_.Running==false then
+if a0 then a0:Destroy()end
+aE[aX]=nil
+elseif aZ>=(aI or 10)then
+if a0 then a0:Destroy()end
+aE[aX]="Expired"
+else
+local a1
+local a2=a_.Model
+
+if a2 and a2.Parent then
+a1=a2:GetPivot().Position
+else
+a1=aY.StartPos+(aY.Velocity*aZ)+aR(0,aY.Gravity*0.5*(aZ*aZ),0)
+end
+
+if a0 and a0.Parent then
+local a3=aY.EndPos-a1
+local a4=a3.Magnitude
+
+local U=aY.EndPos-aY.StartPos
+local V=U.Magnitude>1e-4 and U.Unit or Vector3.zero
+local W=a3.Magnitude>1e-4 and a3.Unit or Vector3.zero
+
+if V:Dot(W)>0 and a4>0.5 then
+local X=aR(aY.Thickness,aY.Thickness,a4)
+
+a0.Size=X
+a0.CFrame=aU(a1,aY.EndPos)*aT(0,0,-a4*0.5)
+
+if aY.Highlight then
+aY.Highlight.Size=X
+end
+else
+a0:Destroy()
+aE[aX]="Expired"
+end
+end
+end
+elseif aY=="Expired"then
+if not aW[aX]then
+aE[aX]=nil
+end
+end
+end
+end)
+
+else
+if aD then
+aD:Disconnect()
+aD=nil
+end
+if type(cleanUpESP)=="function"then cleanUpESP()end
+end
+end
+}
+end
+do
+
+local aq
+local ar
+local as={}
+
+
+
+
+local at=setmetatable({},{__mode="k"})
+local au
+pcall(function()
+au=require(
+d.Systems.Player.Game.Generators.GeneratorClientBinder
+)
+end)
+
+local function refreshGeneratorNetworkCache()
+
+
+
+
+if type(au)~="table"then return end
+local av
+for aw,ax in pairs(au)do
+if tostring(aw)=="BinderKey(Running)"and type(ax)=="table"then
+av=ax
+break
+end
+end
+if not av then return end
+for aw,ax in pairs(av)do
+if typeof(aw)=="Instance"and type(ax)=="table"then
+
+
+local ay=ax.Network
+local az=ay and ay.Properties
+if az then at[aw]=az end
+end
+end
+end
+
+local function getGeneratorProgress(av)
+local aw=av:FindFirstChild"Progress"
+if aw and aw:IsA"ValueBase"then
+return math.clamp(tonumber(aw.Value)or 0,0,100)
+end
+
+
+
+local ax=at[av]
+if ax and type(ax.Get)=="function"then
+local ay,az,aA,aB=pcall(function()
+return ax:Get"Counter",ax:Get"MaxCounter",ax:Get"Completed"
+end)
+if ay then
+if aB then return 100 end
+az,aA=tonumber(az)or 0,tonumber(aA)or 0
+if aA>0 then return math.clamp(math.round(az/aA*100),0,100)end
+end
+end
+
+local ay=av:GetAttribute"Completed"
+if ay==true then return 100 end
+local az=tonumber(av:GetAttribute"Counter")or 0
+local aA=tonumber(av:GetAttribute"MaxCounter")or 0
+if aA>0 then
+return math.clamp(math.round(az/aA*100),0,100)
+end
+return 0
+end
+
+function getGeneratorColor(av)
+if av.Name=="FakeGenerator"then
+return F.FakeGeneratorColor
+elseif getGeneratorProgress(av)>=100 then
+return F.DoneGeneratorColor
+else
+return F.GeneratorColor
+end
+end
+
+function GeneratorsEsp()
+if aq then aq:Disconnect();aq=nil end
+if ar then ar:Disconnect();ar=nil end
+
+r.disconnectAll(as)
+
+if not F.GeneratorEsp then
+for av,aw in pairs(workspace:GetDescendants())do
+if(aw.Name=="Generator"or aw.Name=="FakeGenerator")and
+aw:FindFirstChild"Highlight"then
+aw.Highlight:Destroy()
+end
+end
+return
+end
+
+local function setupGenerator(av)
+if av.Name~="Generator"and av.Name~="FakeGenerator"then return end
+
+createHighlight(av,getGeneratorColor(av))
+
+local aw=av:FindFirstChild"Progress"
+if aw then
+local ax=aw:GetPropertyChangedSignal"Value":Connect(function()
+if F.GeneratorEsp and av:FindFirstChild"Highlight"then
+local ax=getGeneratorColor(av)
+av.Highlight.FillColor=ax
+av.Highlight.OutlineColor=ax
+end
+end)
+table.insert(as,ax)
+end
+end
+
+local function processMapFolder(av)
+for aw,ax in pairs(av:GetChildren())do
+setupGenerator(ax)
+end
+
+aq=av.ChildAdded:Connect(function(aw)
+task.wait(0.5)
+if F.GeneratorEsp and aw:IsDescendantOf(workspace)then
+setupGenerator(aw)
+end
+end)
+end
+
+local av=E:FindFirstChild"Map"
+if av then
+processMapFolder(av)
+task.defer(function()
+if not F.GeneratorEsp then return end
+refreshGeneratorNetworkCache()
+if F.GeneratorEsp then UpdateGeneratorColors()end
+end)
+end
+
+ar=E.ChildAdded:Connect(function(aw)
+if aw.Name=="Map"then
+task.wait(1)
+if F.GeneratorEsp then
+refreshGeneratorNetworkCache()
+processMapFolder(aw)
+end
+end
+end)
+
+local aw=0
+table.insert(as,f.Heartbeat:Connect(function(ax)
+aw+=ax
+if aw<0.5 then return end
+aw=0
+if F.GeneratorEsp then
+refreshGeneratorNetworkCache()
+UpdateGeneratorColors()
+end
+end))
+end
+
+function UpdateGeneratorColors()
+if not F.GeneratorEsp then return end
+
+local av=E and E:FindFirstChild"Map"
+if not av then return end
+
+for aw,ax in pairs(av:GetChildren())do
+if(ax.Name=="Generator"or ax.Name=="FakeGenerator")and
+ax:FindFirstChild"Highlight"then
+local ay=getGeneratorColor(ax)
+ax.Highlight.FillColor=ay
+ax.Highlight.OutlineColor=ay
+end
+end
+end
+
+aj:AddSection"Generators"
+
+aj:AddToggle{
+Name='Generators esp',
+Callback=function(av)
+F.GeneratorEsp=av
+GeneratorsEsp()
+end
+}
+
+local av={}
+local aw={}
+local ax
+local ay
+local az
+local aA
+
+local aB=string.format
+local aC=Vector2.new
+local aD=Vector3.new
+r.GeneratorPuzzleNames={
+GearServerMinigame="Gears",
+ConnectServerMinigame="Dots Connect",
+FlowServerMinigame="Flow Game",
+LockServerMinigame="Lockpick"
+}
+
+function CreateGeneratorDrawing(aE)
+if av[aE]then
+av[aE]:Remove()
+av[aE]=nil
+end
+
+local aF=r.textTag()
+aF.Visible=false
+aF.Center=true
+aF.Outline=true
+aF.Font=2
+aF.Size=F.EspTextSize or 14
+aF.Text=aE.Name=="FakeGenerator"and"Fake Generator"or"Generator"
+aF.Color=getGeneratorColor(aE)
+
+av[aE]=aF
+end
+
+function RemoveGeneratorDrawing(aE)
+if av[aE]then
+av[aE]:Remove()
+av[aE]=nil
+end
+if aw[aE]then
+aw[aE]=nil
+end
+end
+
+local aE=function()
+
+local aE=os.clock()
+local aF=aE>=(r.GeneratorEspNextContentUpdate or 0)
+if aF then r.GeneratorEspNextContentUpdate=aE+0.1 end
+if aF and aE>=(at.__TagNext or 0)then
+at.__TagNext=aE+0.5
+refreshGeneratorNetworkCache()
+end
+
+local aG=workspace.CurrentCamera
+if not aG then return end
+
+for aH,aI in pairs(av)do
+if aH and aH.Parent then
+local aJ=aw[aH]
+if not aJ then
+local aK=aH:FindFirstChildOfClass"Part"
+if aK then
+aJ={
+MainPart=aK,
+IsFake=(aH.Name=="FakeGenerator"),
+Offset=aD(0,aK.Size.Y/2+1,0),
+LastProgress=-1,
+LastPuzzle=nil,
+LastAvailability=nil,
+LastColor=nil,
+LastScreenPosition=nil
+}
+aw[aH]=aJ
+else
+if aI.Visible then aI.Visible=false end
+continue
+end
+end
+
+local aK=aJ.MainPart.Position+aJ.Offset
+local aL,aM=aG:WorldToViewportPoint(aK)
+
+if aM then
+local aN=aC(aL.X,aL.Y)
+if not aJ.LastScreenPosition or(aJ.LastScreenPosition-aN).Magnitude>0.5 then
+aJ.LastScreenPosition=aN
+aI.Position=aN
+end
+
+if aJ.IsFake then
+if aF and aJ.LastProgress~=-2 then
+aI.Text="Fake Generator"
+aJ.LastProgress=-2
+end
+elseif aF then
+local aO=getGeneratorProgress(aH)
+local aP=aH:GetAttribute"Puzzle"
+local aQ=aJ.PuzzleName
+if aP~=aJ.LastPuzzle or not aQ then
+aQ=r.GeneratorPuzzleNames[aP]or"Unknown minigame"
+aJ.PuzzleName=aQ
+end
+local aR=aJ.MainPart:FindFirstChildOfClass"ProximityPrompt"
+local aS=aO==100 and"Completed"
+or aR and aR.Enabled and"Free"or"Occupied"
+
+if aO~=aJ.LastProgress or aP~=aJ.LastPuzzle
+or aS~=aJ.LastAvailability then
+aJ.LastProgress=aO
+aJ.LastPuzzle=aP
+aJ.LastAvailability=aS
+aI.Text=(aO==100)
+and(aQ.." • Completed")
+or aB("%d%% • %s • %s",aO,aQ,aS)
+end
+end
+
+local aO=aF and getGeneratorColor(aH)or aJ.LastColor
+if aF and aJ.LastColor~=aO then
+aJ.LastColor=aO
+aI.Color=aO
+end
+
+if not aI.Visible then
+aI.Visible=true
+end
+else
+if aI.Visible then
+aI.Visible=false
+end
+end
+else
+RemoveGeneratorDrawing(aH)
+end
+end
+end
+
+function CleanupGeneratorESP()
+if ax then
+ax:Disconnect()
+ax=nil
+end
+if ay and not F.GeneratorEsp2 then
+ay:Disconnect()
+ay=nil
+end
+if az then
+az:Disconnect()
+az=nil
+end
+if aA then
+aA:Disconnect()
+aA=nil
+end
+
+for aF,aG in pairs(av)do
+aG:Remove()
+end
+
+table.clear(av)
+table.clear(aw)
+end
+
+function SetupGeneratorESP(aF)
+for aG,aH in pairs(aF:GetChildren())do
+if aH.Name=="Generator"or aH.Name=="FakeGenerator"then
+CreateGeneratorDrawing(aH)
+end
+end
+
+az=aF.ChildAdded:Connect(function(aG)
+if aG.Name=="Generator"or aG.Name=="FakeGenerator"then
+task.wait(0.5)
+CreateGeneratorDrawing(aG)
+end
+end)
+
+aA=aF.ChildRemoved:Connect(function(aG)
+if aG.Name=="Generator"or aG.Name=="FakeGenerator"then
+RemoveGeneratorDrawing(aG)
+end
+end)
+end
+
+function CheckAndSetupGeneratorESP()
+local aF=E:FindFirstChild"Map"
+
+if aF then
+SetupGeneratorESP(aF)
+return true
+else
+return false
+end
+end
+
+function InitializeGeneratorESP()
+CleanupGeneratorESP()
+
+if not F.GeneratorEsp2 then return end
+
+task.defer(function()
+if F.GeneratorEsp2 then refreshGeneratorNetworkCache()end
+end)
+
+if CheckAndSetupGeneratorESP()then
+ax=f.RenderStepped:Connect(aE)
+end
+
+ay=E.ChildAdded:Connect(function(aF)
+if aF.Name=="Map"then
+if ax then
+ax:Disconnect()
+ax=nil
+end
+
+task.wait(1)
+
+CleanupGeneratorESP()
+SetupGeneratorESP(aF)
+ax=f.RenderStepped:Connect(aE)
+end
+end)
+end
+
+function GeneratorsEsp2()
+InitializeGeneratorESP()
+end
+
+aj:AddToggle{
+Name='Generators Tags',
+Callback=function(aF)
+F.GeneratorEsp2=aF
+GeneratorsEsp2()
+end
+}
+
+aj:AddColorPicker{
+Name="Generators color",
+Default=F.GeneratorColor,
+Callback=function(aF)
+F.GeneratorColor=aF
+UpdateGeneratorColors()
+end
+}
+
+aj:AddColorPicker{
+Name="Done Generators color",
+Default=F.DoneGeneratorColor,
+Callback=function(aF)
+F.DoneGeneratorColor=aF
+UpdateGeneratorColors()
+end
+}
+
+aj:AddColorPicker{
+Name="Fake Generators color",
+Default=F.FakeGeneratorColor,
+Callback=function(aF)
+F.FakeGeneratorColor=aF
+UpdateGeneratorColors()
+end
+}
+
+local aF={BloxyCola=
+{},Medkit=
+{},Gear=
+{},Fruits=
+{},
+}
+
+local aG={
+BloxyCola=true,Medkit=true,Gear=true,Fruits=true,
+}
+
+
+r.ItemNames={BloxyCola=true,Medkit=true,Gear=true,Fruit=true}
+
+r.ItemsPending={}
+
+local function GetManagedItemKey(aH)
+if typeof(aH)~="Instance"then return nil end
+if aH:IsA"Tool"and(aH.Name=="BloxyCola"or aH.Name=="Medkit")then return aH.Name end
+if(aH:IsA"Model"or aH:IsA"BasePart")and aH.Name=="Gear"
+and aH:FindFirstAncestor"GearsTest"then return"Gear"end
+if aH:IsA"Tool"and aH.Name=="Fruit"then return"Fruits"end
+return nil
+end
+
+local function IsManagedItem(aH)
+return GetManagedItemKey(aH)~=nil
+end
+
+local function IsItemSelected(aH)
+local aI=typeof(aH)=="Instance"and GetManagedItemKey(aH)or aH
+return aI and aG[aI]==true
+end
+
+local function GetManagedItemLabel(aH)
+local aI=GetManagedItemKey(aH)
+if aI=="Fruits"then return tostring(aH:GetAttribute"Fruit"or"Fruit")end
+return aI or aH.Name
+end
+
+local function GetItemColor()
+return F.ItemsColor or Color3.new(0.35,0,1)
+end
+
+
+local function applyEspToItem(aH)
+if not IsManagedItem(aH)then return end
+if not(F.ItemsEsp and IsItemSelected(aH))then return end
+
+local aI=GetItemColor()
+local aJ=aH:FindFirstChild"Highlight"
+if aJ then
+aJ.FillColor=aI
+aJ.OutlineColor=aI
+else
+createHighlight(aH,aI,{FillTransparency=0.5,OutlineTransparency=0.2})
+end
+end
+
+local function UpdateAllHighlights()
+for aH,aI in ipairs(E:GetDescendants())do
+if IsManagedItem(aI)then
+if F.ItemsEsp and IsItemSelected(aI)then
+applyEspToItem(aI)
+else
+local aJ=aI:FindFirstChild"Highlight"
+if aJ then aJ:Destroy()end
+end
+end
+end
+end
+
+local aH
+
+local function ManageHighlightListeners()
+local aI=false
+if F.ItemsEsp then
+for aJ in pairs(aF)do
+if IsItemSelected(aJ)then aI=true break end
+end
+end
+
+if aI and not aH then
+aH=E.DescendantAdded:Connect(function(aJ)
+if r.ItemNames[aJ.Name]then applyEspToItem(aJ)end
+end)
+elseif not aI and aH then
+aH:Disconnect()
+aH=nil
+end
+
+UpdateAllHighlights()
+end
+
+
+aj:AddSection"Items"
+
+local aI={}
+local aJ,aK,aL
+
+local function RemoveItemDrawing(aM)
+local aN=aI[aM]
+if aN then
+aN.Text:Remove()
+aI[aM]=nil
+end
+end
+
+local function CreateItemDrawing(aM)
+RemoveItemDrawing(aM)
+
+local aN=r.textTag()
+aN.Visible=true
+aN.Center=true
+aN.Outline=true
+aN.Font=2
+aN.Size=F.EspTextSize or 14
+aN.Color=GetItemColor()
+aN.Text=GetManagedItemLabel(aM)
+
+local aO=aM:FindFirstChild"ItemRoot"
+local aP=aM:IsA"BasePart"and aM
+or(aO and(aO:IsA"BasePart"and aO or aO:FindFirstChildWhichIsA("BasePart",true)))
+or aM:FindFirstChild"Handle"
+or aM:FindFirstChild"Root"
+or(aM:IsA"Model"and(aM.PrimaryPart or aM:FindFirstChildWhichIsA("BasePart",true)))
+aI[aM]={Text=aN,Part=aP,LastPosition=nil,Visible=false}
+end
+
+local aM=function()
+
+local aM=workspace.CurrentCamera
+if not aM then return end
+
+local aN=os.clock()
+
+if F.ItemsTagsEsp and aN>=(r.ItemsTagNextScan or 0)then
+r.ItemsTagNextScan=aN+10
+for aO,aP in ipairs(E:GetDescendants())do
+if r.ItemNames[aP.Name]and not aI[aP]and IsManagedItem(aP)and IsItemSelected(aP)then
+local aQ=aP:FindFirstChild"ItemRoot"
+local aR=aP:IsA"BasePart"or aQ
+or aP:FindFirstChildWhichIsA("BasePart",true)
+if aR then CreateItemDrawing(aP)end
+end
+end
+end
+
+
+if next(r.ItemsPending)~=nil and aN>=(r.ItemsPendingNext or 0)then
+r.ItemsPendingNext=aN+0.2
+local aO=r.ItemsPending
+r.ItemsPending={}
+for aP in pairs(aO)do
+if aP.Parent and not aI[aP]and IsManagedItem(aP)and IsItemSelected(aP)then
+CreateItemDrawing(aP)
+end
+end
+end
+
+for aO,aP in pairs(aI)do
+if aO.Parent and aP.Part and aP.Part.Parent then
+local aQ,aR=aM:WorldToViewportPoint(aP.Part.Position+aD(0,2,0))
+if aR then
+local aS=aC(aQ.X,aQ.Y)
+if not aP.LastPosition or(aP.LastPosition-aS).Magnitude>0.5 then
+aP.LastPosition=aS
+aP.Text.Position=aS
+end
+if not aP.Visible then
+aP.Visible=true
+aP.Text.Visible=true
+end
+elseif aP.Visible then
+aP.Visible=false
+aP.Text.Visible=false
+end
+else
+RemoveItemDrawing(aO)
+end
+end
+end
+
+local function UpdateItemsColors()
+local aN=GetItemColor()
+for aO,aP in pairs(aI)do
+aP.Text.Color=aN
+end
+end
+
+local function CleanupItemsESP()
+if aJ then aJ:Disconnect()aJ=nil end
+if aK then aK:Disconnect()aK=nil end
+if aL then aL:Disconnect()aL=nil end
+
+for aN,aO in pairs(aI)do
+aO.Text:Remove()
+end
+table.clear(aI)
+end
+
+local function SetupItemsESP(aN)
+for aO,aP in ipairs(aN:GetDescendants())do
+if IsManagedItem(aP)and IsItemSelected(aP)then
+CreateItemDrawing(aP)
+end
+end
+
+aJ=aN.DescendantAdded:Connect(function(aO)
+if r.ItemNames[aO.Name]then r.ItemsPending[aO]=true end
+end)
+
+
+aK=aN.DescendantRemoving:Connect(RemoveItemDrawing)
+
+aL=f.RenderStepped:Connect(aM)
+end
+
+
+local function RefreshItemsTags()
+if not F.ItemsTagsEsp then return end
+
+for aN in pairs(aI)do
+if not IsItemSelected(aN)then
+RemoveItemDrawing(aN)
+end
+end
+for aN,aO in ipairs(E:GetDescendants())do
+if IsManagedItem(aO)and IsItemSelected(aO)and not aI[aO]then
+CreateItemDrawing(aO)
+end
+end
+end
+
+
+local aN={}
+for aO in pairs(aF)do
+table.insert(aN,aO)
+end
+table.sort(aN)
+
+aj:AddToggle{
+Name="Items ESP",
+Description="Highlights colas, medkits and fruit",
+Callback=function(aO)
+F.ItemsEsp=aO
+ManageHighlightListeners()
+end
+}
+
+aj:AddDropdown{
+Name="Items",
+Options=aN,
+Default=aN,
+Multi=true,
+Callback=function(aO)
+
+aO=type(aO)=="table"and aO or{}
+for aP in pairs(aF)do
+aG[aP]=aO[aP]==true
+end
+for aP,aQ in ipairs(aO)do
+if type(aQ)=="string"and aF[aQ]then
+aG[aQ]=true
+end
+end
+ManageHighlightListeners()
+RefreshItemsTags()
+end
+}
+
+aj:AddColorPicker{
+Name="Items color",
+Default=Color3.new(0.35,0,1),
+Callback=function(aO)
+F.ItemsColor=aO
+UpdateAllHighlights()
+UpdateItemsColors()
+end
+}
+
+aj:AddToggle{
+Name="Items Tags",
+Callback=function(aO)
+F.ItemsTagsEsp=aO
+if aO then
+SetupItemsESP(E)
+task.defer(RefreshItemsTags)
+else
+CleanupItemsESP()
+end
+end
+}
+
+aj:AddSection"Map Objectives"
+
+local aO={
+HighlightEnabled=false,
+TagsEnabled=false,
+Selected={["Feed the Orange"]=true,["Clean Graffiti"]=true},
+Marks=setmetatable({},{__mode="k"}),
+Tags=setmetatable({},{__mode="k"}),
+Connections={},
+Map=nil,
+}
+
+local aP={
+{
+Name="Feed the Orange",
+Color=Color3.fromRGB(255,145,35),
+Match=function(aP,aQ)
+if not aP:IsA"Model"or aP.Name~="Orange"then return false end
+if not aP:GetAttribute"__BinderId"then return false end
+return aP:FindFirstChild("FeedOrange",true)~=nil
+end,
+Label=function()return"Feed the Orange"end,
+},
+{
+Name="Clean Graffiti",
+Color=Color3.fromRGB(70,210,255),
+Match=function(aP,aQ)
+local aR=aQ:FindFirstChild"Graffiti"
+return aR~=nil and aP.Name=="Point"and aP:IsDescendantOf(aR)
+end,
+Label=function()return"Clean Graffiti"end,
+},
+}
+
+local function mapObjectiveConfig(aQ,aR)
+for aS,aT in ipairs(aP)do
+if aT.Match(aQ,aR)then return aT end
+end
+end
+
+local function mapObjectivePart(aQ)
+if aQ:IsA"BasePart"then return aQ end
+if aQ:IsA"Model"then
+return aQ.PrimaryPart or aQ:FindFirstChildWhichIsA("BasePart",true)
+end
+end
+
+local function removeMapObjectiveVisual(aQ)
+local aR=aO.Marks[aQ]
+if aR then aO.Marks[aQ]=nil;pcall(function()aR:Destroy()end)end
+local aS=aO.Tags[aQ]
+if aS then aO.Tags[aQ]=nil;aS:Remove()end
+end
+
+local function updateMapObjectiveVisual(aQ,aR)
+local aS=mapObjectiveConfig(aQ,aR)
+if not aS or not aO.Selected[aS.Name]then
+removeMapObjectiveVisual(aQ)
+return
+end
+
+if aO.HighlightEnabled and not aO.Marks[aQ]then
+local aT=Instance.new"Highlight"
+aT.Name="tuananhsakenMapObjectiveESP"
+aT.Adornee=aQ
+aT.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+aT.FillColor=aS.Color
+aT.OutlineColor=aS.Color
+aT.FillTransparency=F.HFillTransparency or 0.8
+aT.OutlineTransparency=F.DisableOutline and 1 or 0
+aT.Parent=aQ
+aO.Marks[aQ]=aT
+elseif not aO.HighlightEnabled and aO.Marks[aQ]then
+aO.Marks[aQ]:Destroy()
+aO.Marks[aQ]=nil
+end
+
+if aO.TagsEnabled and not aO.Tags[aQ]then
+local aT=mapObjectivePart(aQ)
+if aT then
+local aU=r.textTag()
+aU.Visible=false
+aU.Center=true
+aU.Outline=true
+aU.Font=2
+aU.Size=F.EspTextSize or 14
+aU.Color=aS.Color
+aU.Text=aS.Label(aQ)
+aO.Tags[aQ]={
+Drawing=aU,Part=aT,Config=aS,
+LastPosition=nil,Visible=false
+}
+end
+elseif not aO.TagsEnabled and aO.Tags[aQ]then
+aO.Tags[aQ].Drawing:Remove()
+aO.Tags[aQ]=nil
+end
+end
+
+local function refreshMapObjectives()
+local aQ=E and E:FindFirstChild"Map"
+if not aQ then return end
+for aR,aS in ipairs(aQ:GetDescendants())do updateMapObjectiveVisual(aS,aQ)end
+for aR in pairs(aO.Marks)do
+if not aR.Parent or not aR:IsDescendantOf(aQ)then removeMapObjectiveVisual(aR)end
+end
+end
+
+local function bindMapObjectives(aQ)
+if not aQ or aO.Map==aQ then return end
+aO.Map=aQ
+table.insert(aO.Connections,aQ.DescendantAdded:Connect(function(aR)
+updateMapObjectiveVisual(aR,aQ)
+end))
+table.insert(aO.Connections,aQ.DescendantRemoving:Connect(removeMapObjectiveVisual))
+refreshMapObjectives()
+end
+
+bindMapObjectives(E and E:FindFirstChild"Map")
+table.insert(aO.Connections,E.ChildAdded:Connect(function(aQ)
+if aQ.Name=="Map"then task.defer(bindMapObjectives,aQ)end
+end))
+table.insert(aO.Connections,f.RenderStepped:Connect(function()
+local aQ=b.CurrentCamera
+if not aQ then return end
+for aR,aS in pairs(aO.Tags)do
+if not aR.Parent or not aS.Part.Parent then
+removeMapObjectiveVisual(aR)
+else
+local aT,aU=aQ:WorldToViewportPoint(aS.Part.Position+Vector3.new(0,2.5,0))
+if aS.Visible~=aU then
+aS.Visible=aU
+aS.Drawing.Visible=aU
+end
+if aU then
+local aV=Vector2.new(aT.X,aT.Y)
+if not aS.LastPosition or(aS.LastPosition-aV).Magnitude>0.5 then
+aS.LastPosition=aV
+aS.Drawing.Position=aV
+end
+end
+end
+end
+end))
+
+aj:AddToggle{
+Name="Map Objectives ESP",
+Callback=function(aQ)
+aO.HighlightEnabled=aQ
+refreshMapObjectives()
+end
+}
+aj:AddToggle{
+Name="Map Objectives Tags",
+Callback=function(aQ)
+aO.TagsEnabled=aQ
+refreshMapObjectives()
+end
+}
+aj:AddDropdown{
+Name="Map Objectives",
+Options={"Feed the Orange","Clean Graffiti"},
+Default={"Feed the Orange","Clean Graffiti"},
+Multi=true,
+Callback=function(aQ)
+for aR,aS in ipairs(aP)do
+aO.Selected[aS.Name]=aQ[aS.Name]==true
+end
+refreshMapObjectives()
+end
+}
+
+aj:AddSection"Objects"
+
+local aQ
+
+
+local aR={
+{
+Name='Veeronica Graffiti',
+Color="VeeronicaGraffitiEspColor",
+ChangeTransparency=true,
+Match=function(aR)return aR.Name=="GraffitiCL"end
+},
+{
+Name='Taph Traps',
+Color="TaphTrapsEspColor",
+ChangeTransparency=false,
+Match=function(aR)return aR.Name=="SubspaceTripmine"or aR:FindFirstChild"Wire"~=nil end,
+Radius=function(aR)
+if aR.Name~="SubspaceTripmine"then return nil end
+local aS,aT=pcall(function()
+return require(d.Assets.Survivors.Taph.Config)
+end)
+return aS and tonumber(aT.SubspaceRange)or 16
+end,
+RadiusPart=function(aR)
+return aR:FindFirstChild("SubspaceBox",true)
+or(aR:IsA"Model"and(aR.PrimaryPart or aR:FindFirstChildWhichIsA("BasePart",true)))
+or(aR:IsA"BasePart"and aR)
+end,
+RadiusEnabled=function(aR,aS)
+return aS==true
+end,
+},
+{
+Name='Two Time Rituals',
+Color="RespawnLocationEspColor",
+ChangeTransparency=true,
+Match=function(aR)return string.find(aR.Name,"RespawnLocation")~=nil end
+},
+{
+Name='Builderman Sentry/Dispenser',
+Color="BuildermanEspColor",
+ChangeTransparency=false,
+Match=function(aR)return aR.Name=="BuildermanSentry"or aR.Name=="BuildermanDispenser"end
+},
+{
+Name='Azure Traps',
+Color="AzureEspColor",
+ChangeTransparency=false,
+Match=function(aR)
+return aR.Name=="GroundBulbModel"
+or string.find(aR.Name,"GroundBulb")~=nil
+or aR.Name=="VineModel"
+or string.find(aR.Name,"Vine")~=nil
+or aR.Name=="MisterBeast"
+or aR.Name=="GolemStatue"
+or aR.Name=="GolemHoverHitbox"
+or string.find(aR.Name,"Golem")~=nil
+end,
+
+Radius=function(aR)
+if aR.Name=="GroundBulbModel"then return 30 end
+if aR.Name=="VineModel"or string.find(aR.Name,"Vine")~=nil then return 20 end
+return nil
+end,
+},
+}
+
+local aS={}
+for aT,aU in ipairs(aR)do
+aS[aU.Name]=true
+end
+
+local function GetObjectConfig(aT)
+for aU,aV in ipairs(aR)do
+if aV.Match(aT)then return aV end
+end
+return nil
+end
+
+
+local aT={}
+local aU
+local aV=0
+
+local function getObjectPart(aW)
+if aW:IsA"Model"then
+return aW.PrimaryPart or aW:FindFirstChildWhichIsA"BasePart"
+elseif aW:IsA"BasePart"then
+return aW
+end
+return nil
+end
+
+local function removeObjectTag(aW)
+local aX=aT[aW]
+if aX then
+aX.Drawing:Remove()
+aT[aW]=nil
+end
+end
+
+local function objectTagPriority(aW)
+local aX=aW.Name or""
+local aY=aW:IsA"Model"and 2 or 1
+if aX=="GroundBulbModel"or aX=="VineModel"then aY=aY+3 end
+if aX=="GolemStatue"or aX=="MisterBeast"then aY=aY+3 end
+if string.find(aX,"Model")then aY=aY+1 end
+if string.find(aX,"HoverHitbox")or string.find(aX,"Hitbox")then aY=aY-2 end
+return aY
+end
+
+local function createObjectTag(aW,aX,aY)
+if aT[aW]then return end
+local aZ=getObjectPart(aW)
+if not aZ then return end
+
+local a_=r.textTag()
+aT[aW]={
+Drawing=a_,
+Config=aX,
+ConfigName=aX.Name,
+ColorKey=aX.Color,
+Priority=objectTagPriority(aW),
+Part=aZ,
+LastPosition=nil,
+LastColor=nil,
+Visible=false,
+Loser=false,
+Sp=nil,
+World=nil,
+}
+a_.Visible=false
+a_.Center=true
+a_.Outline=true
+a_.Font=2
+a_.Size=F.EspTextSize or 14
+a_.Color=aY or Color3.new(1,1,1)
+a_.Text=aX.Name
+end
+
+
+
+local aW=8
+
+
+r.ObjectTagVisible=r.ObjectTagVisible or{}
+r.ObjectTagDead=r.ObjectTagDead or{}
+
+local function updateObjectTags()
+local aX=b.CurrentCamera
+if not aX then return end
+
+local aY=os.clock()
+local aZ=F.ObjectsTagsEsp==true
+
+
+if aZ and E and aY-aV>0.5 then
+aV=aY
+for a_,a0 in ipairs(E:GetChildren())do
+local a1=GetObjectConfig(a0)
+if a1 and aS[a1.Name]and not aT[a0]then
+local a2=getObjectPart(a0)
+if a2 then
+createObjectTag(a0,a1,F[a1.Color])
+end
+end
+end
+end
+
+local a_=r.ObjectTagVisible
+local a0=r.ObjectTagDead
+table.clear(a_)
+table.clear(a0)
+local a1=0
+
+
+
+for a2,a3 in pairs(aT)do
+if not a2.Parent then
+a0[#a0+1]=a2
+else
+local a4=a3.Part
+if not a4 or not a4.Parent then
+a4=getObjectPart(a2)
+a3.Part=a4
+end
+if not a4 or not aZ or not aS[a3.ConfigName]then
+if a3.Visible then
+a3.Visible=false
+a3.Drawing.Visible=false
+end
+else
+local U=a4.Size.Y/2+2
+local V=a4.Position+Vector3.new(0,U,0)
+local W,X=aX:WorldToViewportPoint(V)
+if X then
+a3.World=V
+a3.Sp=Vector2.new(W.X,W.Y)
+a1+=1
+a_[a1]=a3
+elseif a3.Visible then
+a3.Visible=false
+a3.Drawing.Visible=false
+end
+end
+end
+end
+
+
+
+
+if aY>=(r.ObjectTagMergeNext or 0)then
+r.ObjectTagMergeNext=aY+0.25
+for a2=1,a1 do
+a_[a2].Loser=false
+end
+for a2=1,a1 do
+local a3=a_[a2]
+for a4=1,a1 do
+if a2~=a4 then
+local U=a_[a4]
+if a3.ConfigName==U.ConfigName
+and(a3.World-U.World).Magnitude<aW
+and U.Priority>a3.Priority then
+a3.Loser=true
+break
+end
+end
+end
+end
+end
+
+for a2=1,a1 do
+local a3=a_[a2]
+if a3.Loser then
+if a3.Visible then
+a3.Visible=false
+a3.Drawing.Visible=false
+end
+else
+local a4=a3.Sp
+if not a3.LastPosition or(a3.LastPosition-a4).Magnitude>0.5 then
+a3.LastPosition=a4
+a3.Drawing.Position=a4
+end
+local U=F[a3.ColorKey]or Color3.new(1,1,1)
+if a3.LastColor~=U then
+a3.LastColor=U
+a3.Drawing.Color=U
+end
+if not a3.Visible then
+a3.Visible=true
+a3.Drawing.Visible=true
+end
+end
+end
+
+for a2=1,#a0 do removeObjectTag(a0[a2])end
+end
+
+local function HandleESPForObject(aX)
+if not aX or not aX.Parent then return end
+
+local aY=GetObjectConfig(aX)
+if not aY then return end
+
+local aZ=F.ObjectsEsp==true and aS[aY.Name]==true
+
+
+if aZ then
+if aY.ChangeTransparency and aX:IsA"BasePart"then aX.Transparency=0 end
+
+local a_=F[aY.Color]
+local a0=F.HFillTransparency or 0.8
+local a1=F.DisableOutline and 1 or 0
+
+local a2=aX:FindFirstChild"Highlight"
+if not a2 then
+createHighlight(aX,a_,{CheckWorkspace=true})
+a2=aX:FindFirstChild"Highlight"
+end
+if a2 then
+a2.FillColor=a_
+a2.OutlineColor=a_
+a2.FillTransparency=a0
+a2.OutlineTransparency=a1
+end
+else
+if aY.ChangeTransparency and aX:IsA"BasePart"then aX.Transparency=1 end
+local a_=aX:FindFirstChild"Highlight"
+if a_ then a_:Destroy()end
+end
+
+
+local a_=F.ObjectsTagsEsp==true and aS[aY.Name]==true
+if a_ then
+createObjectTag(aX,aY,F[aY.Color])
+else
+removeObjectTag(aX)
+end
+
+
+if aY.Radius then
+local a0=aY.Radius(aX)
+local a1=aX:FindFirstChild"ObjectAttackRadius"or aX:FindFirstChild"AzureAttackRadius"
+local a2=aY.RadiusEnabled and aY.RadiusEnabled(aX,aZ)
+or(aY.Name=="Azure Traps"and F.AzureRadiusEsp==true)
+
+if a0 and a2 then
+local a3=aY.RadiusPart and aY.RadiusPart(aX)
+or(aX:IsA"Model"and(aX.PrimaryPart or aX:FindFirstChildWhichIsA"BasePart")or aX)
+if a3 then
+if not a1 then
+a1=Instance.new"CylinderHandleAdornment"
+a1.Name="ObjectAttackRadius"
+a1.Color3=Color3.fromRGB(255,30,30)
+a1.Transparency=0.75
+a1.Height=0.05
+a1.AlwaysOnTop=true
+a1.Parent=aX
+end
+a1.CFrame=a3.CFrame:ToObjectSpace(CFrame.new(a3.Position)*CFrame.Angles(math.rad(90),0,0))
+a1.Radius=a0
+a1.Adornee=a3
+end
+elseif a1 then
+a1:Destroy()
+end
+end
+end
+
+local function UpdateConnectionState()
+local aX=F.AzureRadiusEsp==true
+
+if F.ObjectsTagsEsp then
+aX=true
+end
+
+if F.ObjectsEsp then
+for aY,aZ in ipairs(aR)do
+if aS[aZ.Name]then
+aX=true
+break
+end
+end
+end
+
+if aX then
+if not aQ and E then
+aQ=E.ChildAdded:Connect(function(aY)
+task.wait(0.5)
+HandleESPForObject(aY)
+end)
+end
+if not aU then
+aU=f.RenderStepped:Connect(updateObjectTags)
+end
+else
+if aQ then
+aQ:Disconnect()
+aQ=nil
+end
+if aU then
+aU:Disconnect()
+aU=nil
+end
+for aY in pairs(aT)do removeObjectTag(aY)end
+end
+end
+
+local function RefreshAllESP()
+UpdateConnectionState()
+if E then
+for aX,aY in ipairs(E:GetChildren())do
+HandleESPForObject(aY)
+end
+end
+end
+
+
+local aX={}
+for aY,aZ in ipairs(aR)do
+table.insert(aX,aZ.Name)
+end
+
+aj:AddToggle{
+Name="Objects ESP",
+Callback=function(aY)
+F.ObjectsEsp=aY
+RefreshAllESP()
+end
+}
+
+aj:AddToggle{
+Name="Objects Tags",
+Callback=function(aY)
+F.ObjectsTagsEsp=aY
+RefreshAllESP()
+end
+}
+
+aj:AddDropdown{
+Name="Objects",
+Options=aX,
+Multi=true,
+Callback=function(aY)
+
+for aZ,a_ in ipairs(aR)do
+aS[a_.Name]=aY[a_.Name]==true
+end
+RefreshAllESP()
+end
+}
+
+for aY,aZ in ipairs(aR)do
+aj:AddColorPicker{
+Name=aZ.Name.." color",
+Default=F[aZ.Color]or Color3.fromRGB(255,255,255),
+Callback=function(a_)
+F[aZ.Color]=a_
+RefreshAllESP()
+end
+}
+end
+
+aj:AddToggle{
+Name="Azure Traps Attack Radius",
+Callback=function(aY)
+F.AzureRadiusEsp=aY
+RefreshAllESP()
+end
+}
+
+
+
+aj:AddSection"Settings"
+
+aj:AddSlider{
+Name='Highlight Transparency',
+Min=0,
+Max=1,
+Default=F.HFillTransparency or 0.8,
+Callback=function(aY)
+F.HFillTransparency=aY
+end
+}
+
+function ap(aY)
+local aZ=aY
+local a_=math.max(8,aY-1)
+
+for a0,a1 in pairs(ak)do
+if a1 then a1.Size=aZ end
+end
+
+for a0,a1 in pairs(an)do
+if a1.MainText then a1.MainText.Size=aZ end
+if a1.InfoText then a1.InfoText.Size=a_ end
+if a1.StaminaText then a1.StaminaText.Size=a_ end
+end
+
+for a0,a1 in pairs(av)do
+if a1 then a1.Size=aZ end
+end
+
+for a0,a1 in pairs(aI)do
+if a1.Text then a1.Text.Size=aZ end
+end
+
+for a0,a1 in pairs(aT)do
+if a1 then a1.Size=aZ end
+end
+end
+end
+do
+
+aj:AddSlider{
+Name='Text Tags Size',
+Min=8,
+Max=30,
+Default=14,
+Callback=function(aq)
+F.EspTextSize=aq
+ap(aq)
+end
+}
+end
+end
+
+
+local ak=ag:AddTab('Generators','Generator')
+
+do
+local al,am,an,ao=false,0,0 local
+ap, aq=false, false local
+ar="rbxassetid://80233106875927"local
+as
+
+
+
+local at={
+EnableESP=false,AutoComplete=false,ActionDelay=0.05,
+ConnectDelay=1.0,ConnectDragDuration=0.65,GearDelay=0.03,
+HelperEnabled=false,HelperTransparency=0.55,
+ESPTransparency=0.5,CustomGridSizeEnabled=false,GridSize=10
+}
+
+local au={
+Settings={AutoEnter=false,AutoExit=false,KillerDist=40},
+State={LoopThread=nil}
+}
+
+local av={
+["Nino Nakano"]="rbxassetid://80233106875927",Ishowspeed=
+"rbxassetid://85159980827707",Astolfo=
+"rbxassetid://121262699921865",Nyansaken=
+"rbxassetid://126404850818879",
+["Random Cosplayer"]="rbxassetid://74684171596187"
+}
+
+
+local aw={
+AutoEnabled=false,
+Generation=0,
+LockBoard=nil,
+Installed=false,
+}
+
+
+
+
+local function findPath(ax,...)
+local ay=ax
+for az,aA in ipairs{...}do
+ay=ay and ay:FindFirstChild(aA)
+end
+return ay
+end
+
+local function safeRequire(ax)
+if not ax or not ax:IsA"ModuleScript"then return nil end
+local ay,az=pcall(require,ax)
+return ay and az or nil
+end
+
+local ax=findPath(d,"Systems","Player","Game","Minigames")
+local ay=findPath(d,"Modules","Minigames")
+local az=safeRequire(ay and ay:FindFirstChild"FlowBoard")
+local aA=safeRequire(ay and ay:FindFirstChild"LockBoard")
+local aB=safeRequire(findPath(ax,"FlowClientMinigame","FlowInput"))
+local aC=safeRequire(findPath(ax,"GearClientMinigame","GearInput"))
+local aD=safeRequire(findPath(ax,"LockClientMinigame","LockInput"))
+local aE=safeRequire(findPath(ax,"ConnectClientMinigame","ConnectInput"))
+local aF=az and aA and aB
+and aC and aD and aE
+
+local function solverDelay()
+
+
+return math.max(0.03,at.ActionDelay or 0.05)
+end
+
+local function connectSolverDelay()
+return math.max(0,at.ConnectDelay or 1)
+end
+
+local function solverIsEnabled()
+return aw.AutoEnabled
+end
+
+local function stillSolving(aG,aH)
+return solverIsEnabled()and aH and not aH.Ended
+end
+
+local function waitForSolver(aG)
+
+
+while aG and not aG.Ended and not solverIsEnabled()do
+task.wait(0.05)
+end
+return aG and not aG.Ended and solverIsEnabled()
+end
+
+
+
+local aG=setmetatable({},{__mode="k"})
+
+local function solveFlowBoard(aH)
+
+
+
+
+
+local aI,aJ=aH.Size,aH.Pairs
+local aK,aL={},{}
+for aM,aN in pairs(aJ)do
+aK[#aK+1]=aM
+aL[aN[1] ],aL[aN[2] ]=aM,aM
+end
+
+local aM={{-1,0},{0,1},{1,0},{0,-1}}
+local function manhattan(aN)
+local aO=aJ[aN]
+local aP,aQ=az.ToRowCol(aI,aO[1])
+local aR,aS=az.ToRowCol(aI,aO[2])
+return math.abs(aP-aR)+math.abs(aQ-aS)
+end
+
+local function shuffledOrder(aN)
+local aO=table.clone(aK)
+if aN==1 then
+table.sort(aO,function(aP,aQ)return manhattan(aP)<manhattan(aQ)end)
+elseif aN==2 then
+table.sort(aO,function(aP,aQ)return manhattan(aP)>manhattan(aQ)end)
+else
+local aP=aN*1103515245+aI*12345
+for aQ=#aO,2,-1 do
+aP=(aP*48271)%2147483647
+local aR=aP%aQ+1
+aO[aQ],aO[aR]=aO[aR],aO[aQ]
+end
+end
+return aO
+end
+
+local function findPath(aN,aO,aP)
+local aQ=aJ[aN]
+local aR,aS=aQ[1],aQ[2]
+local aT,aU={aR},1
+local aV={[aR]=0}
+local aW=(aP+(tonumber(aN)or 0))%4
+while aU<=#aT do
+local aX=aT[aU];aU+=1
+if aX==aS then break end
+local aY,aZ=az.ToRowCol(aI,aX)
+for a_=1,4 do
+local a0=aM[(a_+aW-1)%4+1]
+local a1,a2=aY+a0[1],aZ+a0[2]
+if a1>=1 and a1<=aI and a2>=1 and a2<=aI then
+local a3=az.ToIndex(aI,a1,a2)
+local a4=aL[a3]
+if aV[a3]==nil and not aO[a3]
+and(not a4 or(a4==aN and a3==aS))then
+aV[a3]=aX
+aT[#aT+1]=a3
+end
+end
+end
+end
+if aV[aS]==nil then return nil end
+local aX,aY={},aS
+while aY~=0 do
+table.insert(aX,1,aY)
+aY=aV[aY]
+end
+return aX
+end
+
+for aN=1,180 do
+local aO,aP,aQ={},{},false
+for aR,aS in ipairs(shuffledOrder(aN))do
+local aT=findPath(aS,aO,aN)
+if not aT then aQ=true;break end
+aP[aS]=aT
+for aU,aV in ipairs(aT)do aO[aV]=true end
+end
+if not aQ then return aP end
+if aN%12==0 then task.wait()end
+end
+return nil
+end
+
+local function getFlowSolution(aH)
+local aI=aG[aH]
+if aI then
+while not aI.Ready do task.wait()end
+return aI.Paths
+end
+aI={Ready=false,Paths=nil}
+aG[aH]=aI
+local aJ,aK=xpcall(function()
+return solveFlowBoard(aH)
+end,debug.traceback)
+aI.Paths=aJ and aK or nil
+aI.Ready=true
+return aI.Paths
+end
+
+
+
+local aH=setmetatable({},{__mode="k"})
+
+local function destroyGeneratorHelper(aI)
+local aJ=aH[aI]
+if not aJ then return end
+aH[aI]=nil
+if typeof(aJ)=="Instance"then
+pcall(function()aJ:Destroy()end)
+elseif type(aJ)=="table"then
+for aK,aL in ipairs(aJ)do
+pcall(function()aL:Destroy()end)
+end
+end
+end
+
+local function runFlowHelper(aI,aJ,aK)
+task.spawn(function()
+local aL
+while aI and not aI.Ended do
+if not at.HelperEnabled then
+destroyGeneratorHelper(aI)
+task.wait(0.1)
+continue
+end
+
+if not aL then aL=getFlowSolution(aJ)end
+if aL and not aH[aI]
+and aK.Grid and aK.Grid.Parent then
+local aM=Instance.new"Folder"
+aM.Name="tuananhsakenGeneratorHelper"
+aM.Parent=aK.Grid
+aH[aI]=aM
+
+for aN,aO in pairs(aL)do
+local aP=aK.Colors and aK.Colors[aN]
+or Color3.fromRGB(90,210,255)
+for aQ,aR in ipairs(aO)do
+local aS=aK.Cells and aK.Cells[aR]
+local aT=aS and aS:FindFirstChild"Button"
+if aS then
+local aU=Instance.new"Frame"
+aU.Name="Hint_"..tostring(aN).."_"..tostring(aQ)
+aU.BackgroundColor3=aP
+aU.BackgroundTransparency=at.HelperTransparency
+aU.BorderSizePixel=0
+aU.Size=UDim2.fromScale(1,1)
+aU.ZIndex=math.max(1,(aT and aT.ZIndex or aS.ZIndex)-1)
+aU.Active=false
+aU.Parent=aS
+aU:SetAttribute("tuananhsakenGeneratorHelper",true)
+local aV=Instance.new"UICorner"
+aV.CornerRadius=UDim.new(0.12,0)
+aV.Parent=aU
+aU.Parent=aM
+
+local aW,aX=az.ToRowCol(aJ.Size,aR)
+aU.Size=UDim2.fromScale(1/aJ.Size,1/aJ.Size)
+aU.Position=UDim2.fromScale((aX-1)/aJ.Size,(aW-1)/aJ.Size)
+end
+end
+end
+end
+
+local aM=aH[aI]
+if aM then
+for aN,aO in ipairs(aM:GetChildren())do
+if aO:IsA"Frame"then aO.BackgroundTransparency=at.HelperTransparency end
+end
+end
+task.wait(0.1)
+end
+destroyGeneratorHelper(aI)
+end)
+end
+
+local function runConnectHelper(aI,aJ,aK)
+task.spawn(function()
+while aI and not aI.Ended do
+if not at.HelperEnabled then
+destroyGeneratorHelper(aI)
+task.wait(0.1)
+continue
+end
+
+local aL=aH[aI]
+if not aL and aK.Grid and aK.Grid.Parent then
+
+
+task.wait(0.75)
+local aM,aN,aO=0
+while aM<6 and aI and not aI.Ended do
+f.RenderStepped:Wait()
+local aP,aQ=aK.Grid.AbsolutePosition,aK.Grid.AbsoluteSize
+if aN and(aP-aN).Magnitude<0.1
+and(aQ-aO).Magnitude<0.1 then
+aM+=1
+else
+aM=0
+end
+aN,aO=aP,aQ
+end
+if aI.Ended or not at.HelperEnabled then continue end
+aL={}
+aH[aI]=aL
+
+for aP in pairs(aJ.Blobs)do
+local aQ=aJ:GetMate(aP)
+if aQ and aP<aQ then
+local aR=aK.Blobs and aK.Blobs[aP]
+local aS=aK.Blobs and aK.Blobs[aQ]
+if aR and aS then
+local aT=aK.Colors[aJ:GetColor(aP)]
+or Color3.fromRGB(90,210,255)
+local aU=aK:__newLine(aT,at.HelperTransparency)
+aU.Name="tuananhsakenPair_"..aP.."_"..aQ
+aU.Active=false
+
+
+
+local aV=aR.AbsolutePosition+aR.AbsoluteSize/2
+local aW=aS.AbsolutePosition+aS.AbsoluteSize/2
+local aX=aW-aV
+local aY=(aV+aW)/2-aK.Grid.AbsolutePosition
+aU.Position=UDim2.fromOffset(aY.X,aY.Y)
+aU.Size=UDim2.fromOffset(aX.Magnitude,6)
+aU.Rotation=math.deg(math.atan2(aX.Y,aX.X))
+aL[#aL+1]=aU
+end
+end
+end
+end
+
+if aL then
+for aM,aN in ipairs(aL)do
+if aN.Parent then aN.BackgroundTransparency=at.HelperTransparency end
+end
+end
+task.wait(0.1)
+end
+destroyGeneratorHelper(aI)
+end)
+end
+
+function r.finishSolvedMinigame(aI,aJ,aK,aL,aM)
+if aM(aI,aJ)and aK:IsSolved()then
+aJ:__finish()
+aL.OnSolved()
+end
+end
+
+local function installMinigameHooks()
+if aw.Installed then return end
+aw.Installed=true
+
+local aI=aA.new
+aA.new=function(...)
+local aJ=aI(...)
+aw.LockBoard=aJ
+return aJ
+end
+
+local aJ=aB.new
+aB.new=function(aK,aL,aM)
+local aN=aJ(aK,aL,aM)
+runFlowHelper(aN,aK,aL)
+local aO=aw.Generation
+task.spawn(function()
+if not waitForSolver(aN)then return end
+task.wait(solverDelay())
+local aP=getFlowSolution(aK)
+if not aP then
+return
+end
+for aQ,aR in pairs(aP)do
+if not stillSolving(aO,aN)then return end
+local aS=aK:Begin(aR[1])
+aL:Render()
+task.wait(solverDelay())
+for aT=2,#aR do
+if not stillSolving(aO,aN)then return end
+aK:Step(aS,aR[aT],0)
+aL:Render()
+task.wait(solverDelay())
+end
+aK:Release(aS,true)
+aL:Render()
+task.wait(solverDelay())
+end
+r.finishSolvedMinigame(aO,aN,aK,aM,stillSolving)
+end)
+return aN
+end
+
+local aK=aE.new
+aE.new=function(aL,aM,aN)
+local aO=aK(aL,aM,aN)
+runConnectHelper(aO,aL,aM)
+local aP=aw.Generation
+task.spawn(function()
+if not waitForSolver(aO)then return end
+task.wait(connectSolverDelay())
+for aQ in pairs(aL.Blobs)do
+if not stillSolving(aP,aO)then return end
+if not aL:GetLink(aQ)then
+local aR=aL:GetMate(aQ)
+if aR then
+local aS=aM.Blobs and aM.Blobs[aQ]
+local aT=aM.Blobs and aM.Blobs[aR]
+if not aS or not aT then continue end
+local aU=aS.AbsolutePosition+aS.AbsoluteSize/2
+local aV=aT.AbsolutePosition+aT.AbsoluteSize/2
+aO:__begin(aQ,aU)
+
+local aW=math.max(0.1,at.ConnectDragDuration or 0.65)
+local aX=os.clock()
+while stillSolving(aP,aO)and aO.Dragging do
+local aY=math.clamp((os.clock()-aX)/aW,0,1)
+
+local aZ=aY*aY*(3-2*aY)
+aO:__drag(aU:Lerp(aV,aZ))
+if aY>=1 then break end
+f.RenderStepped:Wait()
+end
+
+if stillSolving(aP,aO)and aO.Dragging then
+aO:__release(aV)
+end
+task.wait(connectSolverDelay())
+end
+end
+end
+r.finishSolvedMinigame(aP,aO,aL,aN,stillSolving)
+end)
+return aO
+end
+
+local aL=aC.new
+aC.new=function(aM,aN,aO)
+local aP=aL(aM,aN,aO)
+local aQ=aw.Generation
+task.spawn(function()
+if not waitForSolver(aP)then return end
+task.wait(math.max(0.55,solverDelay()))
+for aR=1,100 do
+if not stillSolving(aQ,aP)then return end
+aN.OnTurn(90)
+task.wait(math.max(0,at.GearDelay or 0.03))
+end
+end)
+return aP
+end
+
+local aM=aD.new
+aD.new=function(aN,aO)
+local aP=aM(aN,aO)
+local aQ=aw.LockBoard
+local aR=aw.Generation
+task.spawn(function()
+if not waitForSolver(aP)then return end
+while stillSolving(aR,aP)and aQ and not aQ:IsBroken()do
+local aS=workspace:GetServerTimeNow()
+if aQ:IsOnTarget(aQ:AngleAt(aS))then
+aO.OnPress()
+task.wait(math.max(0.08,solverDelay()))
+else
+f.Hear
