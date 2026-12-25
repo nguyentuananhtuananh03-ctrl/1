@@ -465,13 +465,13 @@ end
 local z=resolveNetworkModule()
 function getNetworkLibrary()
 local A=(getgenv and getgenv())or _G
-if type(A.__TUANANHSAKEN_NETWORK_LIBRARY)=="table"then
-return A.__TUANANHSAKEN_NETWORK_LIBRARY
+if type(A.__CURSEDSAKEN_NETWORK_LIBRARY)=="table"then
+return A.__CURSEDSAKEN_NETWORK_LIBRARY
 end
 if not z or not z:IsA"ModuleScript"then return nil end
 local B,C=pcall(require,z)
 if B and type(C)=="table"then
-A.__TUANANHSAKEN_NETWORK_LIBRARY=C
+A.__CURSEDSAKEN_NETWORK_LIBRARY=C
 return C
 end
 return nil
@@ -640,7 +640,7 @@ local G=loadstring(game:HttpGet"https://raw.githubusercontent.com/zxcursedsocute
 
 
 local H=G.CreateWindow{
-Name="TUANANH — Forsaken",
+Name="Tuananhsaken — Forsaken",
 Size=620,
 Version="version 1.7",
 Theme="Cursed"
@@ -2016,7 +2016,7 @@ local aw=buildStaminaElements(aj.Killer,"Stamina system (Killer)",{
 
 local ax=math.clamp(tonumber(F.SurvivorSpeedMultiplier)or 1,1,1.25)
 local ay=math.clamp(tonumber(F.KillerSpeedMultiplier)or 1,1,1.25)
-local az="tuananhsakenSpeedMultiplier"
+local az="CursedsakenSpeedMultiplier"
 
 local function currentTeamSpeedMultiplier(aA)
 local aB=aA and aA.Parent and aA.Parent.Name
@@ -2468,10 +2468,10 @@ local ao=ak[am]
 if not ao then
 local ap=F.GiftEspColor
 
-local aq=an:FindFirstChild"tuananhsakenGiftESP"
+local aq=an:FindFirstChild"CursedsakenGiftESP"
 if not aq then
 aq=Instance.new"Highlight"
-aq.Name="tuananhsakenGiftESP"
+aq.Name="CursedsakenGiftESP"
 aq.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
 aq.Parent=an
 end
@@ -2482,10 +2482,10 @@ aq.FillTransparency=F.HFillTransparency or 0.8
 aq.OutlineTransparency=0
 
 
-local ar=an:FindFirstChild"tuananhsakenGiftTag"
+local ar=an:FindFirstChild"CursedsakenGiftTag"
 if not ar then
 ar=Instance.new"BillboardGui"
-ar.Name="tuananhsakenGiftTag"
+ar.Name="CursedsakenGiftTag"
 ar.AlwaysOnTop=true
 ar.Size=UDim2.fromOffset(90,20)
 ar.StudsOffset=Vector3.new(0,2.2,0)
@@ -3472,7 +3472,7 @@ local aM=aL and aK and math.floor((aL.Position-aK.Position).Magnitude+0.5)
 if aM and aM>120 then return end
 r.ThreatWarningToken+=1 local aN=
 r.ThreatWarningToken
-local aO=r.findOrCreateGui("tuananhsakenThreatWarning","ScreenGui")
+local aO=r.findOrCreateGui("CursedsakenThreatWarning","ScreenGui")
 aO.ResetOnSpawn=false
 aO.DisplayOrder=95
 local aP=aO:FindFirstChild"Warning"or Instance.new"TextLabel"
@@ -3490,7 +3490,7 @@ aO:SetAttribute("ExpiresAt",os.clock()+1.5)
 
 if not r.ThreatCleanupConnection then
 r.ThreatCleanupConnection=f.Heartbeat:Connect(function()
-local aQ=al():FindFirstChild"tuananhsakenThreatWarning"
+local aQ=al():FindFirstChild"CursedsakenThreatWarning"
 if not aQ then return end
 local aR=aQ:GetAttribute"ExpiresAt"
 if typeof(aR)=="number"and os.clock()>=aR then
@@ -4404,7 +4404,7 @@ if aL and not am then StartESPSystem()end
 if not aL then
 r.ThreatWarningToken+=1
 for aM,aN in ipairs{al(),e}do
-local aO=aN:FindFirstChild"tuananhsakenThreatWarning"
+local aO=aN:FindFirstChild"CursedsakenThreatWarning"
 if aO then aO:Destroy()end
 end
 if r.ThreatCleanupConnection then
@@ -6029,7 +6029,7 @@ end
 
 if aO.HighlightEnabled and not aO.Marks[aQ]then
 local aT=Instance.new"Highlight"
-aT.Name="tuananhsakenMapObjectiveESP"
+aT.Name="CursedsakenMapObjectiveESP"
 aT.Adornee=aQ
 aT.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
 aT.FillColor=aS.Color
@@ -6858,7 +6858,7 @@ if not aL then aL=getFlowSolution(aJ)end
 if aL and not aH[aI]
 and aK.Grid and aK.Grid.Parent then
 local aM=Instance.new"Folder"
-aM.Name="tuananhsakenGeneratorHelper"
+aM.Name="CursedsakenGeneratorHelper"
 aM.Parent=aK.Grid
 aH[aI]=aM
 
@@ -6878,7 +6878,7 @@ aU.Size=UDim2.fromScale(1,1)
 aU.ZIndex=math.max(1,(aT and aT.ZIndex or aS.ZIndex)-1)
 aU.Active=false
 aU.Parent=aS
-aU:SetAttribute("tuananhsakenGeneratorHelper",true)
+aU:SetAttribute("CursedsakenGeneratorHelper",true)
 local aV=Instance.new"UICorner"
 aV.CornerRadius=UDim.new(0.12,0)
 aV.Parent=aU
@@ -6943,7 +6943,7 @@ if aR and aS then
 local aT=aK.Colors[aJ:GetColor(aP)]
 or Color3.fromRGB(90,210,255)
 local aU=aK:__newLine(aT,at.HelperTransparency)
-aU.Name="tuananhsakenPair_"..aP.."_"..aQ
+aU.Name="CursedsakenPair_"..aP.."_"..aQ
 aU.Active=false
 
 
